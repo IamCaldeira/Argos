@@ -1,58 +1,71 @@
 <p align="center">
-  <img src="marca/argos-animada.svg" width="420" alt="Argos: vistoria patrimonial" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="marca/argos-animada-escura.svg" />
+    <img src="marca/argos-animada.svg" width="420" alt="Argos: vistoria patrimonial" />
+  </picture>
 </p>
 
 <h1 align="center">Argos</h1>
 <p align="center"><em>Cem olhos, sem perdas</em></p>
 
-Vistoria de bens móveis da Prefeitura de Caldeira de Minas: a base e os relatórios ficam no computador; a vistoria é feita no celular, sem internet.
+## Por que ele existe
 
-Desenho completo: [docs/superpowers/specs/2026-12-08-vistoria-offline-design.md](docs/superpowers/specs/2026-12-08-vistoria-offline-design.md)
+Na mitologia grega, Argos Panoptes era o guardião de cem olhos, e dormia com alguns deles sempre abertos. O nome serve bem para quem cuida do patrimônio de uma prefeitura.
+
+Hoje, uma vistoria de bens móveis começa com uma listagem impressa e uma prancheta. A dupla vai de unidade em unidade, de sala em sala, procurando cada plaqueta na lista, olhando se a cadeira, o computador ou o armário está onde deveria estar e anotando tudo à mão: este está aqui, este não achei, este é de outra secretaria, este não tem placa, este ganhou uma placa nova que levamos na bolsa. Cada anotação vai para a margem de uma folha que já está cheia de rasuras.
+
+O trabalho de verdade começa quando a dupla volta. É preciso passar a limpo o que foi escrito na correria, decifrar a letra do colega, descobrir se o "10991" era mesmo 10991, conferir de novo o que ficou em dúvida e corrigir à mão os erros que aparecem nesse caminho. Os bens de outra unidade ficam espalhados pelas anotações, e juntá-los num relatório depende da memória de quem estava lá. O sistema patrimonial não importa dados, então no fim tudo é digitado outra vez, item por item, com mais chances de errar.
+
+Um erro de digitação nessa cadeia pode transformar um bem encontrado em um bem "não localizado", e um bem que só mudou de sala vira uma divergência a investigar no ano seguinte.
+
+O Argos nasceu para trocar esse caderno por um aplicativo. A dupla lê a plaqueta com a câmera do celular, e o aparelho responde na hora: verde quando o bem confere com a unidade, amarelo quando ele pertence a outro local, vermelho quando não foi possível ler. Placa nova e substituição de placa se registram ali mesmo, no lugar onde o bem está. Nada precisa ser passado a limpo, porque nada foi escrito à mão. No fim do dia, os dados voltam para o computador, que gera um roteiro organizado para o lançamento no sistema patrimonial, com as transferências, os cadastros novos, as substituições e os bens reencontrados já separados.
+
+Não troca o trabalho de quem faz a vistoria. Tira dele a parte que mais cansa e mais erra, que é copiar.
+
+## Como funciona
+
+A base de bens da prefeitura inteira fica no computador do Departamento de Patrimônio. Antes de sair, o computador gera um QR code, o celular o lê e baixa a base, e a partir daí a vistoria acontece sem precisar de internet. Quando a dupla volta, o celular envia o que foi lido, e o computador apura tudo: o que foi conferido, o que está pendente, o que veio de outra unidade, o que é novo e o que foi substituído.
+
+Quando uma unidade é vistoriada por mais de uma dupla, os dados se juntam no computador, e cada leitura guarda quem a fez e quando.
 
 ## No computador
 
-No Windows, dê dois cliques em `iniciar-argos.bat`: ele abre o terminal do Argos com a logo e liga o servidor. Ou, pelo terminal:
+No Windows, dê dois cliques em `iniciar-argos.bat`. Ele abre o terminal do Argos com a logo e liga o servidor. Pelo terminal, o equivalente é:
 
 ```
 npm install      (só na primeira vez)
 npm start
 ```
 
-Abra http://localhost:3000. A tela tem, em ordem:
+Abra http://localhost:3000. A tela segue a ordem do trabalho: um aviso de pendências no topo, depois o envio do relatório "Itens por Placa - Completa - Patrimonial" em PDF, a criação do inventário com o QR code de pareamento, o andamento de cada unidade, os relatórios e a comparação entre inventários.
 
-1. **Pendências** (aviso grande no topo) até serem resolvidas.
-2. **Base de bens:** envie o PDF "Itens por Placa - Completa - Patrimonial".
-   - _Mensal:_ só acrescenta e atualiza (aquisições do mês).
-   - _Completo:_ base inteira; também dá baixa nos bens ausentes, só nas secretarias presentes no arquivo.
-   - Antes de gravar mostra uma prévia; o total é conferido com o da última página; é feita cópia de segurança em `dados/copias/`.
-3. **Inventário:** crie um (só um aberto por vez). O QR code serve para parear o celular.
-4. **Andamento das unidades**, **relatórios** (roteiro de lançamento em Excel e PDF; relatório da unidade com termo em PDF) e **comparação** entre inventários.
+O envio pode ser mensal, só com as aquisições do mês, ou completo, com a base inteira. O completo também dá baixa nos bens que sumiram, mas só nas secretarias presentes no arquivo. Antes de gravar, o Argos mostra uma prévia e confere o total com o da última página do relatório, e guarda uma cópia de segurança em `dados/copias/`.
 
-Os dados ficam em `dados/` (banco `argos.db`, fotos, chave do celular).
+Os dados ficam na pasta `dados/`, que não vai para o GitHub.
 
-## No celular (APK)
+## No celular
 
-Instale `entregas/Argos.apk` (permita "instalar apps de fontes desconhecidas"). Com o celular na **mesma rede Wi-Fi** do computador:
+Instale o `Argos.apk` (o Android pede para permitir apps de fontes desconhecidas). Com o celular na mesma rede Wi-Fi do computador:
 
-1. **Sincronizar** e ler o QR code da tela do computador.
-2. Informar os nomes da dupla e escolher a unidade.
-3. Ler as placas. Verde: confere. Amarelo: de outra unidade (ou sem cadastro). Vermelho: não leu (dá para digitar).
-4. Ao voltar ao Departamento: **Enviar ao computador**.
+1. Toque em Sincronizar e leia o QR code da tela do computador.
+2. Informe os nomes da dupla e escolha a unidade.
+3. Leia as placas. Verde confere, amarelo é de outra unidade ou não tem cadastro, vermelho não foi lido e pode ser digitado.
+4. Ao voltar ao Departamento, toque em Enviar ao computador.
 
-Sem Wi-Fi: o computador baixa um arquivo de sincronia e o celular salva um arquivo para enviar ("Sem Wi-Fi? Usar arquivo").
+Sem Wi-Fi, o computador baixa um arquivo de sincronia e o celular salva um arquivo para enviar depois.
 
 ### Gerar o APK de novo
 
 ```
 cd app
 npm install
-npm run build          (junta o código em app/www)
+npm run build
 npx cap sync android
 cd android
-gradlew.bat assembleDebug     (precisa do Android Studio; JAVA_HOME = pasta jbr dele)
+gradlew.bat assembleDebug
 ```
 
-O arquivo sai em `app/android/app/build/outputs/apk/debug/`.
+Precisa do Android Studio, e a variável `JAVA_HOME` deve apontar para a pasta `jbr` dele. O arquivo sai em `app/android/app/build/outputs/apk/debug/`.
 
 ## Testes
 
@@ -62,11 +75,12 @@ npm test
 
 ## Limites desta versão
 
-- Sem login: quem estiver na rede com o aplicativo e a chave (QR code) acessa a vistoria. A comunicação na rede local **não é criptografada**.
-- O APK é de depuração (assinado com a chave deste computador): para atualizar um celular, gere o APK nesta mesma máquina.
-- Só Android.
+Não há login: quem estiver na rede com o aplicativo e a chave do QR code consegue acessar a vistoria, e a comunicação na rede local não é criptografada. O APK é de depuração, assinado com a chave do computador que o gerou, então para atualizar um celular é preciso gerar o novo APK na mesma máquina. Só funciona em Android.
 
 ## Marca e ícones
 
-- A logo aprovada e suas variações (principal, com slogan, completa, só o nome, símbolo e ícone do app) ficam em `marca/`. Para gerar os SVG de novo: `node marca/gerar-marca.mjs`. Para gerar os ícones e a tela de abertura do Android: `node marca/gerar-icones.mjs`.
-- Os ícones da interface são do [Font Awesome Free](https://fontawesome.com/) (ícones sob CC BY 4.0, fontes sob SIL OFL 1.1, código sob MIT). O projeto não usa emojis.
+A logo e suas variações ficam em `marca/`. Para gerar os SVG de novo, rode `node marca/gerar-marca.mjs`, e para os ícones e a tela de abertura do Android, `node marca/gerar-icones.mjs`.
+
+Os ícones da interface são do [Font Awesome Free](https://fontawesome.com/), com ícones sob CC BY 4.0, fontes sob SIL OFL 1.1 e código sob MIT.
+
+O desenho completo do sistema está em [docs/superpowers/specs/2026-12-08-vistoria-offline-design.md](docs/superpowers/specs/2026-12-08-vistoria-offline-design.md).

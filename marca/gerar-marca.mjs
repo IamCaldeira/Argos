@@ -110,4 +110,11 @@ const arquivos = {
   ),
 };
 for (const [nome, conteudo] of Object.entries(arquivos)) writeFileSync(join(pasta, nome), conteudo);
+// Versões para fundo escuro: só o texto de apoio (azul-marinho) passa para um tom claro.
+const CLARO = '#D5E0F7';
+for (const nome of ['argos.svg', 'argos-slogan.svg', 'argos-completa.svg', 'argos-animada.svg']) {
+  const escura = nome.replace('.svg', '-escura.svg');
+  writeFileSync(join(pasta, escura), arquivos[nome].replaceAll(NAVY, CLARO));
+  arquivos[escura] = '';
+}
 console.log(Object.keys(arquivos).join('\n'));
