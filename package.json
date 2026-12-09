@@ -1,0 +1,23 @@
+{
+  "name": "vistoria-patrimonio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "bwip-js": "^4.11.4",
+    "pdfjs-dist": "^6.5.438",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
+    "write-excel-file": "4.1.1",
+    "zxing-wasm": "^3.1.8"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.2"
+  }
+}

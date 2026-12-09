@@ -1,0 +1,9 @@
+node_modules/
+package-lock.json
+app/android/
+app/www/app.js
+app/www/zxing*
+dados/
+arquivos-teste/
+versao-teste-web/
+*.svg

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#082045" />
+    <title>Argos</title>
+    <link rel="stylesheet" href="fa/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="fa/css/solid.min.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="abertura" role="img" aria-label="Argos: vistoria patrimonial">
+      <img src="abertura.svg" alt="" />
+    </div>
+
+    <!-- Início -->
+    <main id="telaInicio">
+      <header class="marca">
+        <img src="icone.svg" alt="" width="48" height="48" />
+        <div>
+          <h1>ARGOS</h1>
+          <p>Cem olhos, sem perdas</p>
+        </div>
+      </header>
+
+      <section class="bloco" id="estado"></section>
+      <div class="grade">
+        <button id="btnSincronizar" class="primario" type="button">
+          <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Sincronizar<small>ler o QR code do computador</small>
+        </button>
+        <button id="btnEnviar" type="button">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Enviar ao computador<small
+            id="pendentesEnvio"
+          ></small>
+        </button>
+      </div>
+      <p class="erro" id="erroInicio" role="alert"></p>
+
+      <section class="bloco">
+        <label>Nomes da dupla <input id="dupla" autocomplete="off" placeholder="Ex.: Ana e Bia" /></label>
+        <details>
+          <summary>Placas novas que levei (opcional)</summary>
+          <div class="dupla-campos">
+            <label>De <input id="faixaDe" inputmode="numeric" autocomplete="off" /></label>
+            <label>até <input id="faixaAte" inputmode="numeric" autocomplete="off" /></label>
+          </div>
+        </details>
+        <details>
+          <summary>Sem Wi-Fi? Usar arquivo</summary>
+          <div class="grade">
+            <label class="botao"
+              ><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Carregar base<input
+                type="file"
+                id="arquivoBase"
+                accept=".json,application/json"
+                hidden
+            /></label>
+            <button id="btnArquivo" type="button">
+              <i class="fa-solid fa-file-export" aria-hidden="true"></i> Salvar arquivo para o computador
+            </button>
+          </div>
+          <button id="btnManual" type="button" class="link">
+            <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Digitar endereço e chave do computador
+          </button>
+        </details>
+      </section>
+
+      <section class="bloco">
+        <h2>Unidades</h2>
+        <input type="search" id="buscaUnidade" placeholder="Buscar unidade" aria-label="Buscar unidade" />
+        <ul id="unidades" class="lista"></ul>
+      </section>
+    </main>
+
+    <!-- Vistoria -->
+    <main id="telaVistoria" hidden>
+      <header class="topo">
+        <button id="btnVoltar" type="button" aria-label="Voltar">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        </button>
+        <div class="titulo"><strong id="nomeUnidade"></strong><span id="progresso"></span></div>
+        <button id="btnConcluir" type="button">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Concluir
+        </button>
+      </header>
+      <div class="janela" id="janela">
+        <video id="video" playsinline muted></video>
+        <div class="mira"></div>
+        <button id="btnCamera" type="button" class="primario centro" hidden>
+          <i class="fa-solid fa-camera" aria-hidden="true"></i> Ligar câmera
+        </button>
+        <button id="btnLanterna" type="button" class="canto" hidden>
+          <i class="fa-solid fa-bolt" aria-hidden="true"></i> Lanterna
+        </button>
+        <div class="captura" id="captura" hidden>
+          <span>Aponte para a placa nova</span
+          ><button id="cancelaCaptura" type="button">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar
+          </button>
+        </div>
+        <div class="card" id="card" role="status" aria-live="assertive" hidden>
+          <span id="cardTitulo"></span><strong id="cardCodigo"></strong><span id="cardDetalhe"></span>
+          <div id="cardEstados" class="chips"></div>
+          <button id="cardAcao" type="button" hidden></button>
+        </div>
+      </div>
+      <div class="painel">
+        <div class="grade">
+          <button id="btnDigitar" type="button">
+            <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Digitar número
+          </button>
+          <button id="btnNovo" type="button" class="primario">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Cadastrar item
+          </button>
+        </div>
+        <label class="sala">Sala / ambiente <input id="sala" autocomplete="off" placeholder="Opcional" /></label>
+        <nav id="abas">
+          <button type="button" data-aba="pendentes">
+            <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Pendentes</button
+          ><button type="button" data-aba="lidos"><i class="fa-solid fa-check" aria-hidden="true"></i> Lidos</button
+          ><button type="button" data-aba="cadastrados">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Cadastrados
+          </button>
+        </nav>
+        <input type="search" id="busca" placeholder="Buscar por número ou descrição" aria-label="Buscar" />
+        <ul id="lista" class="lista"></ul>
+      </div>
+    </main>
+
+    <!-- Ler o QR code -->
+    <div id="telaQr" hidden>
+      <div class="topo">
+        <strong>Aponte para o QR code do computador</strong
+        ><button id="cancelaQr" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button>
+      </div>
+      <div class="janela-qr"><video id="videoQr" playsinline muted></video></div>
+    </div>
+
+    <dialog id="dlgDigitar">
+      <form method="dialog" id="formDigitar">
+        <label
+          >Número da placa
+          <input id="numeroDigitado" inputmode="text" autocomplete="off" autocapitalize="characters" required
+        /></label>
+        <div class="grade">
+          <button type="button" data-fechar><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
+          ><button class="primario"><i class="fa-solid fa-check" aria-hidden="true"></i> Conferir</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlgConcluir">
+      <form method="dialog">
+        <h2>Concluir a unidade</h2>
+        <p>Há outra dupla vistoriando esta mesma unidade?</p>
+        <div class="coluna">
+          <button value="concluida" class="primario">Não, concluí a unidade</button>
+          <button value="parte">Sim, concluí só a minha parte</button>
+          <button value="andamento">Ainda não concluí (reabrir)</button>
+          <button value="cancelar"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlgManual">
+      <form method="dialog" id="formManual">
+        <label
+          >Endereço do computador
+          <input id="urlManual" placeholder="http://192.168.0.10:3444" autocomplete="off" inputmode="url"
+        /></label>
+        <label>Chave <input id="chaveManual" autocomplete="off" /></label>
+        <div class="grade">
+          <button type="button" data-fechar><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
+          ><button class="primario">Sincronizar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlgItem">
+      <form id="formItem" novalidate>
+        <fieldset>
+          <legend>Tipo de cadastro</legend>
+          <label><input type="radio" name="tipo" value="novo" checked /> Novo / achamento</label>
+          <label><input type="radio" name="tipo" value="substituido" /> Substituição de placa</label>
+        </fieldset>
+        <fieldset id="camposAntigo" hidden>
+          <legend>Bem que terá a placa substituída</legend>
+          <input
+            type="search"
+            id="buscaAntigo"
+            placeholder="Buscar por número ou descrição"
+            aria-label="Buscar bem antigo"
+          />
+          <label class="linha"><input type="checkbox" id="antigoTodos" /> Buscar na prefeitura toda</label>
+          <select name="codigoAntigo" aria-label="Bem antigo"></select>
+        </fieldset>
+        <label>Número da placa nova * <input name="placa" autocomplete="off" autocapitalize="characters" /></label>
+        <button type="button" id="lerPlaca">
+          <i class="fa-solid fa-barcode" aria-hidden="true"></i> Ler placa com a câmera
+        </button>
+        <label>Descrição * <textarea name="descricao" rows="2"></textarea></label>
+        <label
+          >Estado de conservação
+          <select name="estado"></select
+        ></label>
+        <label
+          >Classificação
+          <input name="classificacao" list="listaClassificacao" autocomplete="off" placeholder="Opcional"
+        /></label>
+        <datalist id="listaClassificacao"></datalist>
+        <label>Nº da NF <input name="nf" autocomplete="off" /></label>
+        <label>Fornecedor <input name="fornecedor" autocomplete="off" /></label>
+        <label>Observações <textarea name="observacoes" rows="2"></textarea></label>
+        <label class="botao"
+          ><i class="fa-solid fa-camera" aria-hidden="true"></i> Foto do item<input
+            type="file"
+            id="foto"
+            accept="image/*"
+            capture="environment"
+            hidden
+        /></label>
+        <img id="previaFoto" alt="Prévia da foto" hidden />
+        <p class="erro" id="erroItem" role="alert"></p>
+        <div class="grade">
+          <button type="button" data-fechar><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
+          ><button class="primario"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="zxing.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

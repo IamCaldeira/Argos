@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="foldShadow" x1="0%" y1="0%" x2="35%" y2="85%"><stop offset="0%" stop-color="#143D99"/><stop offset="55%" stop-color="#1B4EC2"/><stop offset="100%" stop-color="#2055E0"/></linearGradient><clipPath id="scleraClip"><path d="M 335 245.5 Q 400 197 465 245.5 Q 400 294 335 245.5 Z"/></clipPath></defs><rect width="256" height="256" rx="56" fill="#F4F7FC"/><g transform="translate(13.5 34) scale(.62)"><g transform="translate(-215 -45)"><g>
+<polygon points="400,121 431.5,60 494.5,183.5 432,183.5" fill="url(#foldShadow)"/>
+<path d="M 368.5 60 L 431.5 60 L 364 189 C 344 195 316 211 278 239 Z" fill="#2055E0"/>
+<polygon points="250.5,293 314.5,293 294,333 230,333" fill="#2055E0"/>
+<polygon points="479,277.5 526,246 570,333 506,333" fill="#2055E0"/>
+<path d="M 252 290.5 C 262 268, 282 248, 312 228 C 342 208, 370 199, 400 199 L 503 199 L 519.5 231 C 496 248, 472 265, 448 278 C 426 289, 408 291, 388 291 L 252 291 Z" fill="#FE7206"/>
+<path d="M 335 245.5 Q 400 197 465 245.5 Q 400 294 335 245.5 Z" fill="#FFFFFF"/>
+<g clip-path="url(#scleraClip)"><circle cx="400" cy="245.5" r="26.5" fill="#FE7206"/><circle cx="413.5" cy="232" r="10.5" fill="#FFFFFF"/></g>
+</g></g></g></svg>

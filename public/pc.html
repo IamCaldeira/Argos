@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Argos · Vistoria de Patrimônio</title>
+    <link rel="icon" href="/icone.svg" />
+    <link rel="stylesheet" href="/fa/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/fa/css/solid.min.css" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="pc">
+    <header>
+      <img src="/icone.svg" alt="" width="56" height="56" />
+      <div>
+        <h1>ARGOS</h1>
+        <p>Cem olhos, sem perdas · Prefeitura de Caldeira de Minas</p>
+      </div>
+    </header>
+    <main>
+      <section class="warning" id="pending" role="alert" hidden>
+        <h2><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Pendências para verificar</h2>
+        <ul id="pendingList"></ul>
+      </section>
+
+      <section class="panel">
+        <h2>1. Base de bens da prefeitura</h2>
+        <div class="totals" id="baseTotals"></div>
+        <p class="muted" id="lastUpload"></p>
+        <div class="row">
+          <label
+            >Tipo de envio
+            <select id="uploadType">
+              <option value="mensal">Mensal: só aquisições do mês (acrescenta e atualiza)</option>
+              <option value="completo">Completo: base inteira (também dá baixa)</option>
+            </select>
+          </label>
+          <input type="file" id="pdf" accept="application/pdf,.pdf" aria-label="Relatório em PDF" />
+        </div>
+        <p class="muted">
+          Relatório "Itens por Placa - Completa - Patrimonial" do sistema patrimonial. ·
+          <a href="/placas" target="_blank">Placas de teste para a câmera</a>
+        </p>
+        <p class="error" id="uploadError" role="alert"></p>
+        <div id="preview" class="preview" hidden></div>
+      </section>
+
+      <section class="panel">
+        <h2>2. Inventário</h2>
+        <div id="noInventory" hidden>
+          <div class="row">
+            <label>Nome <input id="inventoryName" placeholder="Ex.: Inventário 2027" autocomplete="off" /></label>
+            <button id="createInventory" class="primary" type="button">
+              <i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Criar inventário
+            </button>
+          </div>
+        </div>
+        <div id="withInventory" hidden>
+          <div class="row">
+            <strong id="inventoryTitle"></strong
+            ><button id="closeInventory" type="button">
+              <i class="fa-solid fa-lock" aria-hidden="true"></i> Encerrar inventário
+            </button>
+          </div>
+          <h3>Conectar o celular</h3>
+          <div class="qr">
+            <img id="qr" alt="QR code para parear o celular" width="260" height="260" />
+            <div>
+              <p>
+                No aplicativo Argos, toque em <b>Sincronizar</b> e leia este QR code. Celular e computador na
+                <b>mesma rede Wi-Fi</b>; não precisa de internet.
+              </p>
+              <label id="addressLabel"
+                >Endereço de rede
+                <select id="address"></select
+              ></label>
+              <p class="muted">
+                Sem Wi-Fi? <a id="syncFile" href="/api/arquivo-sincronia">Baixe o arquivo de sincronia</a> e carregue no
+                aplicativo.
+              </p>
+            </div>
+          </div>
+        </div>
+        <p class="error" id="inventoryError" role="alert"></p>
+      </section>
+
+      <section class="panel" id="unitsPanel" hidden>
+        <h2>3. Andamento das unidades</h2>
+        <div class="row">
+          <input type="search" id="unitFilter" placeholder="Buscar unidade" aria-label="Buscar unidade" />
+          <label><input type="checkbox" id="onlyStarted" /> só as iniciadas</label>
+        </div>
+        <div class="table">
+          <table>
+            <thead>
+              <tr>
+                <th>Unidade</th>
+                <th>Situação</th>
+                <th>Bens</th>
+                <th>Conferidos</th>
+                <th>Pendentes</th>
+                <th>Não encontrados</th>
+                <th>De outra unidade</th>
+                <th>Novos</th>
+                <th>Substituídos</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="units"></tbody>
+          </table>
+        </div>
+        <div id="conflicts" class="conflicts" hidden></div>
+      </section>
+
+      <section class="panel" id="reportsPanel" hidden>
+        <h2>4. Relatórios para lançar no sistema</h2>
+        <div class="totals" id="routeTotals"></div>
+        <div class="row">
+          <a id="routeXlsx" class="button primary"
+            ><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Roteiro de lançamento (Excel)</a
+          >
+          <a id="routePdf" class="button"
+            ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Roteiro de lançamento (PDF)</a
+          >
+        </div>
+        <p class="muted">Cada unidade tem seu relatório com o termo de vistoria no botão "PDF" da tabela acima.</p>
+      </section>
+
+      <section class="panel">
+        <h2>5. Comparar inventários</h2>
+        <div class="row">
+          <label
+            >Anterior
+            <select id="cmpA"></select
+          ></label>
+          <label
+            >Atual
+            <select id="cmpB"></select
+          ></label>
+          <button id="compare" type="button">
+            <i class="fa-solid fa-code-compare" aria-hidden="true"></i> Comparar
+          </button>
+        </div>
+        <div id="comparison"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Receber arquivo do celular</h2>
+        <p class="muted">Só se o celular não conseguiu enviar pelo Wi-Fi: use o arquivo salvo pelo aplicativo.</p>
+        <input type="file" id="phoneFile" accept=".json,application/json" aria-label="Arquivo do celular" />
+        <p id="phoneFileResult" role="status"></p>
+      </section>
+    </main>
+    <script type="module" src="/pc.js"></script>
+  </body>
+</html>

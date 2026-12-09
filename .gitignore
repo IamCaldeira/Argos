@@ -1,0 +1,59 @@
+# Dependências
+node_modules/
+
+# Dados reais da prefeitura e do servidor (NUNCA publicar)
+dados/
+arquivos-teste/
+*.db
+*.db-journal
+*.sqlite
+chave.txt
+copias/
+*.pdf
+!docs/**/*.pdf
+
+# Segredos e configuração local
+.env
+.env.*
+*.keystore
+*.jks
+*.pem
+*.key
+local.properties
+
+# Android / Gradle (gerados)
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/capacitor-cordova-android-plugins/
+app/android/app/src/main/assets/public/
+app/android/app/src/main/assets/capacitor.config.json
+app/android/app/src/main/assets/capacitor.plugins.json
+.idea/
+*.iml
+*.apk
+*.aab
+
+# Gerado pelo build do app
+app/www/app.js
+app/www/zxing*
+app/www/logo.svg
+app/www/icone.svg
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# Versão antiga (protótipo web), substituída pelo Argos
+versao-teste-web/
+
+app/www/fa/
+
+# Rascunhos de logo (não aprovados)
+marca/rascunhos/
+
+# Entregas (APK e arquivos prontos para distribuir)
+entregas/
+app/www/abertura.svg

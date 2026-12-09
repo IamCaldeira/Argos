@@ -1,0 +1,259 @@
+:root {
+  --green: #167a3a;
+  --red: #b3261e;
+  --yellow: #ffc933;
+  --blue: #2055e0;
+  --navy: #082045;
+  --line: #d5dbe3;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  color: #17202a;
+  background: #f3f5f8;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+h3 {
+  margin-top: 1rem;
+  font-size: 1rem;
+}
+button,
+.button,
+input,
+select {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  background: #fff;
+  color: inherit;
+}
+button,
+.button {
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button i,
+.button i {
+  margin-right: 0.4em;
+}
+.primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.error {
+  color: var(--red);
+  font-weight: 600;
+  margin: 0.4rem 0 0;
+}
+.muted {
+  color: #5a6573;
+  font-size: 0.9rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+label {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pc header {
+  background: var(--navy);
+  color: #fff;
+  padding: 0.8rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.pc header h1 {
+  font-size: 1.8rem;
+  letter-spacing: 0.12em;
+}
+.pc header p {
+  margin: 0.1rem 0 0;
+  opacity: 0.85;
+}
+.pc main {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+.panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.25rem;
+  min-width: 0;
+}
+.panel h2 {
+  font-size: 1.15rem;
+}
+.warning {
+  background: #fff3cd;
+  border: 4px solid #d39b00;
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+.warning h2 {
+  font-size: 1.6rem;
+  color: #7a4f00;
+}
+.warning ul {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.warning li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+}
+.warning li div {
+  display: grid;
+}
+.warning li strong {
+  font-size: 1.1rem;
+}
+.qr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+.qr > div {
+  flex: 1;
+  min-width: 260px;
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.total {
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--blue);
+  border-radius: 8px;
+  padding: 0.4rem 1rem;
+  min-width: 120px;
+  display: grid;
+}
+.total strong {
+  font-size: 1.6rem;
+}
+.total[data-status='Não encontrado'] {
+  border-top-color: var(--red);
+}
+.preview {
+  margin-top: 0.75rem;
+  border: 2px solid var(--blue);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.notice {
+  background: #fdecea;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-top: 0.75rem;
+}
+.notice ul {
+  margin: 0.4rem 0;
+  padding-left: 1.2rem;
+  max-height: 160px;
+  overflow: auto;
+}
+.conflicts {
+  margin-top: 1rem;
+  background: #fff3cd;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+.conflicts p {
+  margin: 0.3rem 0 0;
+}
+.table {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+th,
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+}
+td.actions {
+  white-space: nowrap;
+  display: flex;
+  gap: 0.4rem;
+}
+td.actions .button,
+td.actions button {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+}
+tr[data-situacao] td:first-child {
+  border-left: 5px solid #bbb;
+}
+tr[data-situacao='concluida'] td:first-child {
+  border-left-color: var(--green);
+}
+tr[data-situacao='andamento'] td:first-child {
+  border-left-color: var(--yellow);
+}
+tr[data-situacao='aguardando'] td:first-child {
+  border-left-color: var(--blue);
+}
+.badge {
+  background: #eef1f5;
+  border-radius: 99px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+#comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+#comparison ul {
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+}
+.pc header img {
+  background: #fff;
+  border-radius: 14px;
+  padding: 5px;
+}
