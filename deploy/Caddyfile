@@ -1,0 +1,29 @@
+# HTTPS do Argos. O Caddy obtém e renova sozinho o certificado (Let's Encrypt) e redireciona
+# http:// para https://. Ele é o único serviço exposto à internet.
+{
+	email {$ARGOS_EMAIL_CERTIFICADO}
+}
+
+{$ARGOS_DOMINIO} {
+	encode zstd gzip
+
+	# Relatórios em PDF da prefeitura inteira podem passar de 100 MB.
+	request_body {
+		max_size 600MB
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	# Sem "trusted_proxies", o Caddy descarta qualquer X-Forwarded-For vindo de fora (falsificável)
+	# e envia ao Argos só o IP da conexão que ele viu. É esse IP que conta no limite de tentativas.
+	reverse_proxy argos:3000
+
+	log {
+		output stdout
+		format json
+	}
+}

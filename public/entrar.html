@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entrar · Argos</title>
+    <link rel="icon" href="/icone.svg" />
+    <link rel="stylesheet" href="/fa/css/fontawesome.min.css" />
+    <link rel="stylesheet" href="/fa/css/solid.min.css" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="tela-entrar">
+    <main class="caixa-entrar">
+      <header class="cabeca-entrar">
+        <img src="/logo.svg" alt="Argos" width="64" height="64" />
+        <div>
+          <strong>ARGOS</strong>
+          <small>Vistoria patrimonial</small>
+        </div>
+        <img class="brasao-entrar" src="/brasao.png" alt="Brasão do Município de Caldeira de Minas" width="44" height="45" />
+      </header>
+
+      <!-- Entrar -->
+      <form id="formEntrar" class="form-entrar" hidden>
+        <h1>Entrar</h1>
+        <p class="descricao">Use o usuário e a senha que o administrador do Argos passou para você.</p>
+        <label class="campo"
+          ><span>Login</span><input name="login" autocomplete="username" autocapitalize="none" required autofocus
+        /></label>
+        <label class="campo"
+          ><span>Senha</span><input name="senha" type="password" autocomplete="current-password" required
+        /></label>
+        <label class="campo" id="campoCodigo" hidden
+          ><span>Código de verificação</span
+          ><input
+            name="codigo"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            placeholder="6 dígitos do aplicativo autenticador"
+          />
+          <small class="regra-senha">Perdeu o celular? Use um dos códigos de recuperação (xxxx-xxxx).</small>
+        </label>
+        <p class="erro-entrar" role="alert" hidden></p>
+        <button class="primario" type="submit">
+          <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Entrar
+        </button>
+        <p class="dica-entrar">Esqueceu a senha? Peça ao administrador para gerar uma senha provisória.</p>
+      </form>
+
+      <!-- Ativar a verificação em duas etapas -->
+      <form id="form2fa" class="form-entrar" hidden>
+        <h1>Verificação em duas etapas</h1>
+        <p class="descricao" id="motivo2fa">
+          Além da senha, o Argos vai pedir um código que muda a cada 30 segundos no seu celular.
+        </p>
+        <ol class="passos-2fa">
+          <li>
+            Instale um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator ou outro).
+          </li>
+          <li>No aplicativo, toque em adicionar e leia este QR code:</li>
+        </ol>
+        <img id="qr2fa" class="qr-2fa" alt="QR code para o aplicativo autenticador" width="200" height="200" />
+        <details class="segredo-2fa">
+          <summary>Não consigo ler o QR code</summary>
+          <p>Digite esta chave no aplicativo: <code id="segredo2fa"></code></p>
+        </details>
+        <label class="campo"
+          ><span>3. Digite o código que aparece no aplicativo</span
+          ><input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required
+        /></label>
+        <p class="erro-entrar" role="alert" hidden></p>
+        <button class="primario" type="submit">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Ativar
+        </button>
+        <button class="link-sair" type="button" data-sair>Sair</button>
+      </form>
+
+      <!-- Códigos de recuperação (aparecem uma vez) -->
+      <form id="formRecuperacao" class="form-entrar" hidden>
+        <h1>Guarde estes códigos</h1>
+        <p class="descricao">
+          Se perder o celular, cada código abaixo entra uma vez no lugar do código do aplicativo. Guarde em lugar seguro
+          (impresso ou num gerenciador de senhas). Eles não aparecem de novo.
+        </p>
+        <ul id="listaRecuperacao" class="codigos-recuperacao"></ul>
+        <button type="button" id="copiarRecuperacao">
+          <i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar os códigos
+        </button>
+        <label class="marcar"><input type="checkbox" name="guardei" required /> Guardei os códigos</label>
+        <button class="primario" type="submit">Continuar</button>
+      </form>
+
+      <!-- Troca obrigatória da senha provisória -->
+      <form id="formTrocar" class="form-entrar" hidden>
+        <h1>Crie sua senha</h1>
+        <p class="descricao">Olá, <strong id="nomeTrocar"></strong>. Troque a senha provisória por uma só sua.</p>
+        <label class="campo"
+          ><span>Senha provisória</span><input name="atual" type="password" autocomplete="current-password" required
+        /></label>
+        <label class="campo"
+          ><span>Nova senha</span><input name="nova" type="password" autocomplete="new-password" required
+        /></label>
+        <label class="campo"
+          ><span>Repita a nova senha</span><input name="repetir" type="password" autocomplete="new-password" required
+        /></label>
+        <p class="regra-senha">Pelo menos 10 caracteres, com letras e números.</p>
+        <p class="erro-entrar" role="alert" hidden></p>
+        <button class="primario" type="submit">
+          <i class="fa-solid fa-key" aria-hidden="true"></i> Salvar e entrar
+        </button>
+        <button class="link-sair" type="button" data-sair>Sair</button>
+      </form>
+
+      <p class="rodape-entrar">Prefeitura Municipal de Caldeira de Minas · Departamento de Patrimônio</p>
+    </main>
+    <script type="module" src="/entrar.js"></script>
+  </body>
+</html>

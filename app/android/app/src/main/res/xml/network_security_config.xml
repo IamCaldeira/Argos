@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Produção: só HTTPS, e só com certificados de autoridades reconhecidas pelo sistema.
+     HTTP fica liberado apenas para testes locais (emulador e o próprio aparelho). -->
 <network-security-config>
-    <!-- capacitor:cleartext created ref -->
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
 </network-security-config>

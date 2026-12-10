@@ -61,7 +61,7 @@ test('classifica a placa lida na unidade', () => {
   assert.deepEqual([ver('201').cor, ver('201').situacao], ['amarelo', 'outra-unidade']);
   assert.match(ver('201').detalhe, /Gabinete/);
   assert.deepEqual([ver('301').cor, ver('301').situacao], ['verde', 'reencontrado']);
-  assert.deepEqual([ver('999').cor, ver('999').situacao], ['amarelo', 'sem-cadastro']);
+  assert.deepEqual([ver('999').cor, ver('999').situacao], ['azul', 'sem-cadastro']);
   assert.equal(
     classificar(indexar([bem('9', '9', SALA, { baixado: true })]), {}, SALA.codigo, '9').situacao,
     'baixado',
@@ -79,7 +79,7 @@ test('cadastro exige placa nova, descrição e, na substituição, o bem antigo'
     () => cadastro({ tipo: 'substituido', placa: '901', codigoAntigo: '1' }, como(primeiro)),
     /já foi substituíd/i,
   );
-  assert.equal(classificar(idx, como(primeiro), SALA.codigo, '900').cor, 'verde');
+  assert.equal(classificar(idx, como(primeiro), SALA.codigo, '900').cor, 'azul');
   assert.equal(classificar(idx, como(primeiro), SALA.codigo, '101').situacao, 'antiga');
 });
 

@@ -9,6 +9,8 @@ await build({
   outfile: 'www/app.js',
   target: 'chrome100',
   logLevel: 'info',
+  // Endereço do Argos de produção (ex.: ARGOS_URL=https://argos.caldeirademinas.mg.gov.br npm run build).
+  define: { __ARGOS_URL__: JSON.stringify(process.env.ARGOS_URL ?? '') },
 });
 const zxing = 'node_modules/zxing-wasm/dist';
 copyFileSync('../node_modules/zxing-wasm/dist/iife/reader/index.js', 'www/zxing.js');

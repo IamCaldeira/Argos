@@ -36,6 +36,31 @@
           de Caldeira de Minas</span
         >
         <span id="chipInventario" class="chip-topo" hidden></span>
+        <div class="usuario-topo">
+          <button
+            id="botaoUsuario"
+            class="botao-usuario"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="menuUsuario"
+          >
+            <span class="avatar" id="avatarUsuario" aria-hidden="true"></span>
+            <span class="quem"><strong id="nomeUsuario"></strong><small id="perfilUsuario"></small></span>
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div id="menuUsuario" class="menu-usuario" role="menu" hidden>
+            <a role="menuitem" id="ativar2fa" href="/entrar#2fa" hidden>
+              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Ativar verificação em duas etapas
+            </a>
+            <button type="button" role="menuitem" id="abrirTrocarSenha">
+              <i class="fa-solid fa-key" aria-hidden="true"></i> Trocar minha senha
+            </button>
+            <button type="button" role="menuitem" id="sair">
+              <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Sair
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -146,7 +171,7 @@
             </table>
           </div>
         </section>
-        <p class="muted">
+        <p class="muted" data-exige="operador">
           <a href="/placas" target="_blank"
             ><i class="fa-solid fa-barcode" aria-hidden="true"></i> Placas de teste para a câmera</a
           >
@@ -190,26 +215,25 @@
             <div class="card-corpo conectar">
               <ol class="passos numerados">
                 <li>
-                  <strong>Mesma rede</strong
-                  ><span>Celular e computador na mesma rede Wi-Fi. Não precisa de internet.</span>
+                  <strong>Abra o Argos no celular</strong
+                  ><span>Na primeira vez, toque em <b>Ler QR code</b> e aponte para o código ao lado.</span>
                 </li>
                 <li>
-                  <strong>Abra o Argos</strong><span>No celular, toque em <b>Sincronizar</b>.</span>
+                  <strong>Entre com seu usuário</strong
+                  ><span>Cada pessoa usa o próprio login. A senha provisória é trocada no primeiro acesso.</span>
                 </li>
                 <li>
-                  <strong>Aponte para o código ao lado</strong><span>A base de bens é baixada para o celular.</span>
+                  <strong>Toque em Sincronizar</strong
+                  ><span>A base de bens é baixada. Depois, a vistoria funciona sem internet.</span>
                 </li>
               </ol>
               <div class="qr">
-                <img id="qr" alt="QR code para parear o celular" width="240" height="240" />
-                <label id="addressLabel" class="campo"
-                  ><span>Endereço deste computador</span>
-                  <select id="address"></select
-                ></label>
+                <img id="qr" alt="QR code com o endereço do Argos" width="240" height="240" />
+                <p class="endereco-argos"><span>Endereço do Argos</span><strong id="enderecoArgos"></strong></p>
               </div>
             </div>
             <p class="card-rodape">
-              <i class="fa-solid fa-wifi" aria-hidden="true"></i> Sem Wi-Fi?
+              <i class="fa-solid fa-wifi" aria-hidden="true"></i> Sem internet no celular?
               <a id="syncFile" href="/api/arquivo-sincronia">Baixe o arquivo de sincronia</a> e carregue no aplicativo.
             </p>
           </section>
@@ -286,6 +310,22 @@
         <div id="reportsPanel" hidden>
           <div class="kpis" id="routeTotals"></div>
           <section class="card">
+            <div class="card-titulo">
+              <div>
+                <h2>Relatório completo do inventário</h2>
+                <p>
+                  Painel com os números na primeira página; depois as unidades, o que lançar no sistema, as equipes, a
+                  linha do tempo e os pontos de atenção.
+                </p>
+              </div>
+            </div>
+            <div class="card-corpo linha">
+              <a id="relatorioPdf" class="botao primario"
+                ><i class="fa-solid fa-chart-pie" aria-hidden="true"></i> Baixar relatório (PDF)</a
+              >
+            </div>
+          </section>
+          <section class="card">
             <div class="card-titulo"><h2>Roteiro de lançamento</h2></div>
             <div class="card-corpo linha">
               <a id="routeXlsx" class="botao primario"
@@ -300,6 +340,83 @@
               <a href="#/unidades">Unidades</a>.
             </p>
           </section>
+        </div>
+      </section>
+
+      <!-- Lançamentos no sistema patrimonial -->
+      <section class="pagina" data-pagina="lancamentos" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Lançamentos no sistema</h1>
+            <p class="descricao" id="lancDescricao">
+              Marque cada item que você já lançou no sistema patrimonial e clique em Salvar. O Argos guarda quem lançou
+              e quando, e a coluna "Lançado" do roteiro sai preenchida.
+            </p>
+          </div>
+          <label class="campo campo-inventario"
+            ><span>Inventário</span>
+            <select id="lancInventario"></select>
+          </label>
+        </div>
+        <div class="vazio" id="semLancamentos" hidden>
+          <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+          <h3>Nenhum inventário ainda</h3>
+          <p>Os lançamentos aparecem depois que houver um inventário com vistorias.</p>
+        </div>
+        <div id="painelLancamentos" hidden>
+          <section class="card progresso-lanc">
+            <div class="percentual"><strong id="lancPct">0%</strong><span id="lancResumo"></span></div>
+            <div class="barra"><span id="lancBarra"></span></div>
+          </section>
+          <div class="abas-lanc" id="lancAbas" role="tablist" aria-label="Tipo de lançamento"></div>
+          <section class="card">
+            <div class="card-titulo filtros">
+              <label class="busca"
+                ><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input
+                  type="search"
+                  id="lancBusca"
+                  placeholder="Buscar placa, código, descrição ou local"
+                  aria-label="Buscar nos lançamentos"
+              /></label>
+              <div class="segmentado" role="group" aria-label="Mostrar">
+                <button type="button" data-ver="pendentes" aria-pressed="true">Pendentes</button
+                ><button type="button" data-ver="lancados" aria-pressed="false">Lançados</button
+                ><button type="button" data-ver="todos" aria-pressed="false">Todos</button>
+              </div>
+              <span class="muted" id="lancContagem"></span>
+            </div>
+            <p class="acao-lanc" id="lancAcao"></p>
+            <div class="tabela">
+              <table class="tabela-lanc">
+                <thead>
+                  <tr>
+                    <th class="col-marcar">
+                      <input type="checkbox" id="lancTodos" aria-label="Marcar todos os itens mostrados" />
+                    </th>
+                    <th>Placa</th>
+                    <th>Código</th>
+                    <th>Descrição</th>
+                    <th>De</th>
+                    <th>Para</th>
+                    <th>Lançado</th>
+                  </tr>
+                </thead>
+                <tbody id="lancItens"></tbody>
+              </table>
+            </div>
+            <p class="card-rodape" id="lancDica">
+              Dica: clique na linha para marcar. Segure Shift e clique em outra linha para marcar todas entre as duas.
+            </p>
+          </section>
+        </div>
+        <div class="barra-salvar" id="barraSalvar" hidden>
+          <span><strong id="lancAlteracoes"></strong></span>
+          <button type="button" class="botao" id="lancDescartar">Descartar</button>
+          <button type="button" class="botao primario" id="lancSalvar">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar
+          </button>
         </div>
       </section>
 
@@ -336,9 +453,7 @@
           <div>
             <p class="sobretitulo">Vistoria patrimonial</p>
             <h1>Receber arquivo do celular</h1>
-            <p class="descricao">
-              Só se o celular não conseguiu enviar pelo Wi-Fi: use o arquivo salvo pelo aplicativo.
-            </p>
+            <p class="descricao">Só se o celular ficou sem internet: use o arquivo salvo pelo aplicativo.</p>
           </div>
         </div>
         <section class="card">
@@ -353,6 +468,94 @@
               <input type="file" id="phoneFile" accept=".json,application/json" aria-label="Arquivo do celular" />
             </div>
             <p id="phoneFileResult" role="status"></p>
+          </div>
+        </section>
+      </section>
+
+      <!-- Usuários (só administrador) -->
+      <section class="pagina" data-pagina="usuarios" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Administração</p>
+            <h1>Usuários</h1>
+            <p class="descricao">
+              Quem pode entrar no Argos (site e aplicativo) e o que cada um pode fazer. A senha provisória aparece uma
+              vez só; a pessoa cria a própria senha no primeiro login.
+            </p>
+          </div>
+          <button id="novoUsuario" class="primario" type="button">
+            <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Novo usuário
+          </button>
+        </div>
+        <section class="card">
+          <div class="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Login</th>
+                  <th>Perfil</th>
+                  <th>Situação</th>
+                  <th>Último acesso</th>
+                  <th><span class="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody id="listaUsuarios"></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="duas-colunas">
+          <section class="card">
+            <div class="card-titulo">
+              <div>
+                <h2>O que cada perfil faz</h2>
+              </div>
+            </div>
+            <ul class="perfis card-corpo">
+              <li>
+                <strong>Vistoriador</strong> usa só o aplicativo no celular: baixa a base, lê as placas e envia. Não
+                entra no site.
+              </li>
+              <li><strong>Consulta</strong> vê painel, unidades, relatórios e comparações. Não altera nada.</li>
+              <li>
+                <strong>Operador do patrimônio</strong> envia a base de bens, abre e encerra inventários, conecta
+                celulares e conclui unidades.
+              </li>
+              <li>
+                <strong>Administrador</strong> faz tudo isso e também cuida dos usuários e dos celulares conectados.
+                Precisa da verificação em duas etapas.
+              </li>
+            </ul>
+          </section>
+          <section class="card">
+            <div class="card-titulo">
+              <div>
+                <h2>Celulares conectados</h2>
+                <p>Perdeu um celular? Desconecte só ele. O que estava salvo nele não se perde.</p>
+              </div>
+            </div>
+            <ul id="listaAparelhos" class="aparelhos"></ul>
+          </section>
+        </div>
+        <section class="card">
+          <div class="card-titulo">
+            <div>
+              <h2>Registro de ações</h2>
+              <p>Entradas, mudanças de usuários, envios da base e do inventário. Últimos 200.</p>
+            </div>
+          </div>
+          <div class="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th>Quando</th>
+                  <th>Quem</th>
+                  <th>O quê</th>
+                  <th>Detalhe</th>
+                </tr>
+              </thead>
+              <tbody id="auditoria"></tbody>
+            </table>
           </div>
         </section>
       </section>
@@ -372,6 +575,73 @@
         </div>
       </section>
     </main>
+
+    <!-- Novo usuário / editar usuário -->
+    <dialog id="dlgUsuario" class="dialogo" aria-labelledby="dlgUsuarioTitulo">
+      <form method="dialog" id="formUsuario">
+        <h2 id="dlgUsuarioTitulo">Novo usuário</h2>
+        <label class="campo"><span>Nome completo</span><input name="nome" required maxlength="80" /></label>
+        <label class="campo"
+          ><span>Login</span
+          ><input name="login" required maxlength="32" autocapitalize="none" placeholder="ex.: maria.silva"
+        /></label>
+        <label class="campo"
+          ><span>Perfil</span
+          ><select name="perfil">
+            <option value="vistoriador">Vistoriador (só aplicativo)</option>
+            <option value="consulta">Consulta</option>
+            <option value="operador" selected>Operador do patrimônio</option>
+            <option value="admin">Administrador</option>
+          </select></label
+        >
+        <label class="marcar" id="linhaAtivo"><input type="checkbox" name="ativo" /> Pode entrar no Argos</label>
+        <p class="erro" role="alert"></p>
+        <div class="botoes-dialogo">
+          <button type="button" data-fechar>Cancelar</button>
+          <button type="submit" class="primario" value="ok">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Senha provisória (aparece uma vez) -->
+    <dialog id="dlgProvisoria" class="dialogo" aria-labelledby="dlgProvisoriaTitulo">
+      <form method="dialog">
+        <h2 id="dlgProvisoriaTitulo">Senha provisória</h2>
+        <p id="provisoriaPara"></p>
+        <p class="senha-provisoria"><code id="provisoria"></code></p>
+        <p class="muted">
+          Anote e entregue pessoalmente. Ela não aparece de novo. No primeiro login a pessoa cria a própria senha.
+        </p>
+        <div class="botoes-dialogo">
+          <button type="button" id="copiarProvisoria">
+            <i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar
+          </button>
+          <button type="submit" class="primario">Pronto</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Trocar a própria senha -->
+    <dialog id="dlgTrocarSenha" class="dialogo" aria-labelledby="dlgTrocarTitulo">
+      <form method="dialog" id="formTrocarSenha">
+        <h2 id="dlgTrocarTitulo">Trocar minha senha</h2>
+        <label class="campo"
+          ><span>Senha atual</span><input name="atual" type="password" autocomplete="current-password" required
+        /></label>
+        <label class="campo"
+          ><span>Nova senha</span><input name="nova" type="password" autocomplete="new-password" required
+        /></label>
+        <label class="campo"
+          ><span>Repita a nova senha</span><input name="repetir" type="password" autocomplete="new-password" required
+        /></label>
+        <p class="muted">Pelo menos 10 caracteres, com letras e números. Outras sessões abertas serão encerradas.</p>
+        <p class="erro" role="alert"></p>
+        <div class="botoes-dialogo">
+          <button type="button" data-fechar>Cancelar</button>
+          <button type="submit" class="primario" value="ok">Salvar</button>
+        </div>
+      </form>
+    </dialog>
 
     <div id="avisos" class="avisos" aria-live="polite"></div>
     <script type="module" src="/pc.js"></script>

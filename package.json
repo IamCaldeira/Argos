@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "senha": "node scripts/redefinir-senha.mjs",
+    "criar-admin": "node scripts/criar-admin.mjs",
+    "verificar-copia": "node scripts/verificar-copia.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
@@ -19,5 +22,8 @@
   "devDependencies": {
     "pngjs": "^7.0.0",
     "prettier": "^3.10.2"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

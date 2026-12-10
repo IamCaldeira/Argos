@@ -12,22 +12,47 @@ const fmt = (n) => Number(n).toLocaleString('pt-BR');
 const SITUATIONS = {
   'nao-iniciada': ['Não iniciada', ''],
   andamento: ['Em andamento', 'azul'],
-  aguardando: ['Aguardando o computador', 'amarelo'],
+  aguardando: ['Aguardando conclusão', 'amarelo'],
   concluida: ['Concluída', 'verde'],
 };
 let panel = null;
 let previewToken = null;
 
+// ---- Quem está usando ----
+// Sem sessão (ou com senha provisória), volta para a tela de login. O servidor confere tudo de novo
+// a cada pedido; aqui só se esconde o que o perfil não pode usar.
+const NIVEL = { vistoriador: 0, consulta: 1, operador: 2, admin: 3 };
+const sessao = await fetch('/api/sessao')
+  .then((r) => r.json())
+  .catch(() => ({}));
+if (!sessao.usuario || sessao.usuario.trocarSenha || sessao.usuario.configurar2fa) {
+  location.replace('/entrar');
+  await new Promise(() => {}); // para aqui até a página trocar
+}
+const eu = sessao.usuario;
+const PERFIS = sessao.perfis;
+const pode = (minimo) => NIVEL[eu.perfil] >= NIVEL[minimo];
+
 // ---- Menu lateral: um módulo novo é uma linha aqui e uma <section data-pagina> no pc.html ----
 const MENU = [
   { grupo: 'VISTORIA PATRIMONIAL' },
   { id: 'inicio', icone: 'gauge-high', rotulo: 'Painel' },
-  { id: 'base', icone: 'database', rotulo: 'Base de bens' },
-  { id: 'inventario', icone: 'qrcode', rotulo: 'Inventário e celular' },
+  { id: 'base', icone: 'database', rotulo: 'Base de bens', perfil: 'operador' },
+  { id: 'inventario', icone: 'qrcode', rotulo: 'Inventário e celular', perfil: 'operador' },
   { id: 'unidades', icone: 'building', rotulo: 'Unidades', selo: () => panel?.conflitos.length || 0 },
   { id: 'relatorios', icone: 'file-pdf', rotulo: 'Relatórios' },
+  {
+    id: 'lancamentos',
+    icone: 'list-check',
+    rotulo: 'Lançamentos',
+    selo: () => (panel?.lancamentos ? panel.lancamentos.total - panel.lancamentos.lancados : 0),
+    seloTitulo: (n) => `${n} item(ns) ainda não lançado(s) no sistema patrimonial`,
+    seloTom: 'neutro',
+  },
   { id: 'comparar', icone: 'code-compare', rotulo: 'Comparar inventários' },
-  { id: 'arquivo', icone: 'file-import', rotulo: 'Arquivo do celular' },
+  { id: 'arquivo', icone: 'file-import', rotulo: 'Arquivo do celular', perfil: 'operador' },
+  { grupo: 'ADMINISTRAÇÃO', perfil: 'admin' },
+  { id: 'usuarios', icone: 'users-gear', rotulo: 'Usuários', perfil: 'admin' },
   { grupo: 'PRÓXIMOS MÓDULOS' },
   {
     id: 'imoveis',
@@ -35,13 +60,7 @@ const MENU = [
     rotulo: 'Bens imóveis',
     emBreve: 'Vistoria de terrenos e prédios, que hoje chegam na base sem placa.',
   },
-  {
-    id: 'usuarios',
-    icone: 'users-gear',
-    rotulo: 'Usuários',
-    emBreve: 'Login das duplas e permissões por secretaria.',
-  },
-];
+].filter((m) => !m.perfil || pode(m.perfil));
 
 // O menu é montado uma vez só. Recriar os links a cada atualização (a cada 5 s) fazia
 // cliques se perderem quando a troca caía entre apertar e soltar o botão do mouse.
@@ -76,7 +95,8 @@ function renderMenu(atual) {
     const n = m.selo();
     selo.hidden = !n;
     selo.textContent = n ? String(n) : '';
-    selo.title = n ? `${n} aviso(s) para conferir` : '';
+    selo.title = n ? (m.seloTitulo?.(n) ?? `${n} aviso(s) para conferir`) : '';
+    selo.classList.toggle('alerta', m.seloTom !== 'neutro');
   }
 }
 
@@ -96,9 +116,28 @@ function navegar() {
   }
   document.title = `${modulo.rotulo} · Argos`;
   renderMenu(id);
+  if (id === 'usuarios') carregarUsuarios().catch((e) => avisar(e.message, 'erro'));
+  if (id === 'lancamentos') carregarLancamentos().catch((e) => avisar(e.message, 'erro'));
   window.scrollTo(0, 0);
 }
-window.addEventListener('hashchange', navegar);
+// Sair da página de lançamentos com marcações não salvas pede confirmação.
+let paginaVisivel = paginaAtual();
+window.addEventListener('hashchange', () => {
+  const destino = paginaAtual();
+  if (paginaVisivel === 'lancamentos' && destino !== 'lancamentos' && LANC.alteracoes.size) {
+    if (!confirm('Há marcações de lançamento não salvas. Sair sem salvar?')) {
+      history.replaceState(null, '', '#/lancamentos');
+      return;
+    }
+    LANC.alteracoes.clear();
+    renderBarraSalvar();
+  }
+  paginaVisivel = destino;
+  navegar();
+});
+window.addEventListener('beforeunload', (evento) => {
+  if (LANC.alteracoes.size) evento.preventDefault();
+});
 
 // Menu aberto no computador por padrão; no celular, fechado. A escolha fica guardada.
 const mobile = () => window.innerWidth < 1024;
@@ -130,6 +169,11 @@ async function api(url, options) {
     // "Failed to fetch": o arquivo não pôde ser lido ou o Argos foi fechado no meio do envio.
     throw new Error('Não consegui ler o arquivo ou falar com o Argos. Confira se a janela do Argos está aberta.');
   }
+  if (res.status === 401) {
+    // A sessão venceu (inatividade, troca de senha ou o administrador mexeu no usuário).
+    location.replace('/entrar');
+    await new Promise(() => {});
+  }
   const body = await res.json().catch(() => ({ error: 'Resposta inválida do Argos.' }));
   if (!res.ok) throw new Error(body.error);
   return body;
@@ -152,7 +196,7 @@ function renderPending(list) {
       const text = el('div');
       text.append(el('strong', p.title), el('span', p.detail));
       li.append(text);
-      if (p.dismissable) {
+      if (p.dismissable && pode('operador')) {
         const button = el('button', 'Marcar como resolvido');
         button.type = 'button';
         button.onclick = async () => renderPending(await post(`/api/pendencias/${p.id}`));
@@ -498,11 +542,9 @@ $('closeInventory').onclick = async () => {
 
 let pairing = null;
 function renderPairing() {
-  const link = pairing.links.find((l) => l.url === $('address').value) ?? pairing.links[0];
-  $('qr').hidden = !link;
-  if (link) $('qr').src = link.qr;
+  $('qr').src = pairing.qr;
+  $('enderecoArgos').textContent = pairing.url;
 }
-$('address').onchange = renderPairing;
 
 // ---- Unidades ----
 function renderUnits() {
@@ -536,7 +578,8 @@ function renderUnits() {
       pdf.append(icone('file-pdf'));
       pdf.title = pdf.ariaLabel = `Relatório da unidade ${u.codigo} em PDF`;
       pdf.href = `/api/inventarios/${id}/unidade/${u.codigo}.pdf`;
-      actions.append(toggle, pdf);
+      if (pode('operador')) actions.append(toggle);
+      actions.append(pdf);
       const name = el('td');
       name.append(el('span', u.codigo, 'codigo'), document.createTextNode(u.nome));
       const status = el('td');
@@ -576,12 +619,10 @@ async function refresh() {
   $('semInventarioUnidades').hidden = $('semInventarioRelatorios').hidden = Boolean(open);
   if (open) {
     $('inventoryTitle').textContent = open.nome;
-    const selected = $('address').value;
-    pairing = await api('/api/pareamento');
-    $('address').replaceChildren(...pairing.links.map((l) => option(l.url, new URL(l.url).hostname)));
-    if (pairing.links.some((l) => l.url === selected)) $('address').value = selected;
-    $('addressLabel').hidden = pairing.links.length < 2;
-    renderPairing();
+    if (pode('operador') && !pairing) {
+      pairing = await api('/api/pareamento');
+      renderPairing();
+    }
     renderUnits();
     const c = $('conflicts');
     c.hidden = !panel.conflitos.length;
@@ -606,6 +647,7 @@ async function refresh() {
       total('a verificar', r.semCadastro + panel.conflitos.length, { icon: 'triangle-exclamation', tom: 'laranja' }),
     );
     $('routeXlsx').href = `/api/inventarios/${open.id}/roteiro.xlsx`;
+    $('relatorioPdf').href = `/api/inventarios/${open.id}/relatorio.pdf`;
     $('routePdf').href = `/api/inventarios/${open.id}/roteiro.pdf`;
   }
   const inventories = panel.inventarios;
@@ -657,6 +699,474 @@ $('phoneFile').onchange = async (event) => {
   }
   event.target.value = '';
 };
+
+// ---- Usuário no topo ----
+const iniciais = (nome) =>
+  nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p) => p[0])
+    .filter((_, i, a) => i === 0 || i === a.length - 1)
+    .join('')
+    .toUpperCase();
+$('avatarUsuario').textContent = iniciais(eu.nome);
+$('nomeUsuario').textContent = eu.nome;
+$('perfilUsuario').textContent = PERFIS[eu.perfil];
+for (const e of document.querySelectorAll('[data-exige]')) e.hidden = !pode(e.dataset.exige);
+$('ativar2fa').hidden = eu.doisFatores;
+function abrirMenuUsuario(abrir) {
+  $('menuUsuario').hidden = !abrir;
+  $('botaoUsuario').setAttribute('aria-expanded', String(abrir));
+  if (abrir) $('menuUsuario').querySelector('button').focus();
+}
+$('botaoUsuario').onclick = (e) => {
+  e.stopPropagation();
+  abrirMenuUsuario($('menuUsuario').hidden);
+};
+document.addEventListener('click', (e) => {
+  if (!$('menuUsuario').hidden && !$('menuUsuario').contains(e.target)) abrirMenuUsuario(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('menuUsuario').hidden) {
+    abrirMenuUsuario(false);
+    $('botaoUsuario').focus();
+  }
+});
+$('sair').onclick = async () => {
+  await post('/api/sessao/sair').catch(() => {});
+  location.replace('/entrar');
+};
+
+// Diálogos: "Cancelar" fecha; o erro aparece dentro do próprio diálogo.
+for (const b of document.querySelectorAll('dialog [data-fechar]')) b.onclick = () => b.closest('dialog').close();
+function aoSalvar(form, acao) {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const erro = form.querySelector('.erro');
+    const botao = form.querySelector('button[type=submit]');
+    erro.textContent = '';
+    botao.disabled = true;
+    try {
+      await acao(Object.fromEntries(new FormData(form)), form);
+    } catch (err) {
+      erro.textContent = err.message;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+}
+
+$('abrirTrocarSenha').onclick = () => {
+  abrirMenuUsuario(false);
+  $('formTrocarSenha').reset();
+  $('formTrocarSenha').querySelector('.erro').textContent = '';
+  $('dlgTrocarSenha').showModal();
+};
+aoSalvar($('formTrocarSenha'), async ({ atual, nova, repetir }) => {
+  if (nova !== repetir) throw new Error('As duas senhas não são iguais.');
+  await post('/api/sessao/senha', { atual, nova });
+  $('dlgTrocarSenha').close();
+  avisar('Senha trocada. As outras sessões foram encerradas.');
+});
+
+// ---- Usuários (administrador) ----
+const quando = (ms) =>
+  ms ? new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca';
+const ACOES = {
+  login: 'Entrou',
+  logout: 'Saiu',
+  'login.falhou': 'Senha errada',
+  'login.bloqueou': 'Bloqueado por tentativas',
+  'login.bloqueado': 'Tentou entrar bloqueado',
+  'usuario.criado': 'Criou usuário',
+  'usuario.alterado': 'Alterou usuário',
+  'senha.trocada': 'Trocou a senha',
+  'senha.redefinida': 'Gerou senha provisória',
+  'base.atualizada': 'Atualizou a base de bens',
+  'inventario.criado': 'Criou inventário',
+  'inventario.encerrado': 'Encerrou inventário',
+  'unidade.situacao': 'Mudou situação de unidade',
+  'pendencia.resolvida': 'Resolveu pendência',
+  'celular.arquivo': 'Recebeu arquivo do celular',
+  'celular.enviou': 'Celular enviou dados',
+  'celular.conectado': 'Entrou no aplicativo',
+  'celular.saiu': 'Saiu do aplicativo',
+  'celular.revogado': 'Desconectou um celular',
+  '2fa.ativada': 'Ativou a verificação em duas etapas',
+  '2fa.recuperacao': 'Entrou com código de recuperação',
+};
+let usuarioEditado = null;
+
+function mostrarProvisoria(u, senha) {
+  $('provisoriaPara').textContent = `Usuário ${u.login} (${u.nome})`;
+  $('provisoria').textContent = senha;
+  $('dlgProvisoria').showModal();
+}
+$('copiarProvisoria').onclick = async () => {
+  await navigator.clipboard?.writeText($('provisoria').textContent);
+  avisar('Senha copiada.');
+};
+
+async function carregarUsuarios() {
+  if (!pode('admin')) return;
+  const [lista, registro, aparelhos] = await Promise.all([
+    api('/api/usuarios'),
+    api('/api/auditoria'),
+    api('/api/aparelhos'),
+  ]);
+  $('listaAparelhos').replaceChildren(
+    ...(aparelhos.length
+      ? aparelhos.map((a) => {
+          const li = el('li');
+          const texto = el('div');
+          texto.append(el('strong', `${a.pessoa} · ${a.nome}`), el('span', `usado em ${quando(a.usado)}`));
+          const sair = el('button', '', 'perigo');
+          sair.type = 'button';
+          sair.append(icone('link-slash'));
+          sair.title = sair.ariaLabel = `Desconectar ${a.nome} de ${a.pessoa}`;
+          sair.onclick = async () => {
+            if (
+              !confirm(
+                `Desconectar o celular "${a.nome}" de ${a.pessoa}? Para usar de novo, será preciso entrar com a senha.`,
+              )
+            )
+              return;
+            try {
+              await post(`/api/aparelhos/${a.id}/revogar`);
+              avisar('Celular desconectado.');
+              await carregarUsuarios();
+            } catch (err) {
+              avisar(err.message, 'erro');
+            }
+          };
+          li.append(texto, sair);
+          return li;
+        })
+      : [el('li', 'Nenhum celular conectado.', 'muted')]),
+  );
+  $('listaUsuarios').replaceChildren(
+    ...lista.map((u) => {
+      const tr = el('tr');
+      if (!u.ativo) tr.classList.add('inativo');
+      const situacao = el('span', u.ativo ? (u.bloqueado ? 'Bloqueado' : 'Ativo') : 'Desativado', 'badge');
+      situacao.dataset.tom = !u.ativo ? '' : u.bloqueado ? 'vermelho' : 'verde';
+      const sit = el('td');
+      sit.append(situacao);
+      if (u.trocarSenha) sit.append(el('small', ' senha provisória', 'muted'));
+      if (u.doisFatores) sit.append(el('small', ' · 2 etapas', 'muted'));
+      const nome = el('td', u.nome);
+      if (u.id === eu.id) nome.append(el('small', ' (você)', 'muted'));
+      const acoes = el('td', '', 'actions');
+      const editar = el('button');
+      editar.type = 'button';
+      editar.append(icone('pen'));
+      editar.title = editar.ariaLabel = `Editar ${u.login}`;
+      editar.onclick = () => abrirUsuario(u);
+      const redefinir = el('button');
+      redefinir.type = 'button';
+      redefinir.append(icone('key'));
+      redefinir.title = redefinir.ariaLabel = `Gerar senha provisória para ${u.login}`;
+      redefinir.onclick = async () => {
+        if (
+          !confirm(
+            `Gerar uma senha provisória para ${u.nome}? A senha atual e a verificação em duas etapas deixam de valer, e os celulares dele são desconectados.`,
+          )
+        )
+          return;
+        try {
+          const { senhaProvisoria } = await post(`/api/usuarios/${u.id}/redefinir`);
+          mostrarProvisoria(u, senhaProvisoria);
+          await carregarUsuarios();
+        } catch (err) {
+          avisar(err.message, 'erro');
+        }
+      };
+      acoes.append(editar, redefinir);
+      tr.append(
+        nome,
+        el('td', u.login, 'codigo'),
+        el('td', PERFIS[u.perfil]),
+        sit,
+        el('td', quando(u.ultimoAcesso)),
+        acoes,
+      );
+      return tr;
+    }),
+  );
+  $('auditoria').replaceChildren(
+    ...registro.map((r) => {
+      const tr = el('tr');
+      tr.append(
+        el('td', quando(r.data)),
+        el('td', r.login ?? '—'),
+        el('td', ACOES[r.acao] ?? r.acao),
+        el('td', [r.detalhe, r.ip && `IP ${r.ip}`].filter(Boolean).join(' · ')),
+      );
+      return tr;
+    }),
+  );
+}
+
+function abrirUsuario(u = null) {
+  usuarioEditado = u;
+  const form = $('formUsuario');
+  form.reset();
+  form.querySelector('.erro').textContent = '';
+  $('dlgUsuarioTitulo').textContent = u ? `Editar ${u.login}` : 'Novo usuário';
+  form.login.disabled = Boolean(u);
+  $('linhaAtivo').hidden = !u;
+  if (u) {
+    form.nome.value = u.nome;
+    form.login.value = u.login;
+    form.perfil.value = u.perfil;
+    form.ativo.checked = u.ativo;
+  }
+  $('dlgUsuario').showModal();
+}
+$('novoUsuario').onclick = () => abrirUsuario();
+aoSalvar($('formUsuario'), async ({ nome, login, perfil }, form) => {
+  if (usuarioEditado) {
+    await post(`/api/usuarios/${usuarioEditado.id}`, { nome, perfil, ativo: form.ativo.checked });
+    $('dlgUsuario').close();
+    avisar('Usuário atualizado.');
+  } else {
+    const { usuario, senhaProvisoria } = await post('/api/usuarios', { nome, login, perfil });
+    $('dlgUsuario').close();
+    mostrarProvisoria(usuario, senhaProvisoria);
+  }
+  await carregarUsuarios();
+});
+
+// ---- Lançamentos no sistema patrimonial ----
+// alteracoes: chave do item -> true (marcar como lançado) ou false (desmarcar). Só vai ao servidor no Salvar.
+const LANC = {
+  dados: null,
+  inventario: null,
+  aba: null,
+  ver: 'pendentes',
+  alteracoes: new Map(),
+  ultimoIndice: null,
+  visiveis: [],
+};
+const podeLancar = pode('operador');
+
+async function carregarLancamentos(id) {
+  panel ??= await api('/api/painel');
+  const inventarios = panel.inventarios;
+  $('semLancamentos').hidden = inventarios.length > 0;
+  $('painelLancamentos').hidden = !inventarios.length;
+  if (!inventarios.length) return;
+  const escolhido = id ?? LANC.inventario ?? panel.inventarioAberto?.id ?? inventarios[0].id;
+  $('lancInventario').replaceChildren(
+    ...inventarios.map((i) => option(i.id, `${i.nome}${i.encerrado ? ' (encerrado)' : ' (aberto)'}`)),
+  );
+  $('lancInventario').value = escolhido;
+  LANC.dados = await api(`/api/inventarios/${escolhido}/lancamentos`);
+  if (LANC.inventario !== escolhido) LANC.aba = null;
+  LANC.inventario = escolhido;
+  LANC.aba ??=
+    LANC.dados.tipos.find((t) => LANC.dados.itens.some((i) => i.tipo === t.id && !i.lancado))?.id ??
+    LANC.dados.tipos[0].id;
+  renderLancamentos();
+}
+
+const estaMarcado = (item) =>
+  LANC.alteracoes.has(item.chave) ? LANC.alteracoes.get(item.chave) : Boolean(item.lancado);
+
+function renderLancamentos() {
+  const { dados } = LANC;
+  if (!dados) return;
+  const feitos = dados.itens.filter(estaMarcado).length;
+  const pct = dados.total ? Math.round((feitos / dados.total) * 100) : 0;
+  $('lancPct').textContent = !dados.total ? '—' : feitos && pct === 0 ? '<1%' : `${pct}%`;
+  $('lancResumo').textContent = dados.total
+    ? `${fmt(feitos)} de ${fmt(dados.total)} itens lançados no sistema patrimonial${LANC.alteracoes.size ? ' (contando o que ainda não foi salvo)' : ''}`
+    : 'Este inventário não tem nada a lançar.';
+  $('lancBarra').style.width = `${pct}%`;
+  $('lancDescricao').hidden = false;
+
+  $('lancAbas').replaceChildren(
+    ...dados.tipos.map((t) => {
+      const doTipo = dados.itens.filter((i) => i.tipo === t.id);
+      const faltam = doTipo.filter((i) => !estaMarcado(i)).length;
+      const b = el('button', '', 'aba-lanc');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(t.id === LANC.aba));
+      const contagem = el('small', doTipo.length ? (faltam ? fmt(faltam) : '') : '0', faltam ? 'faltam' : 'pronto');
+      if (doTipo.length && !faltam) contagem.append(icone('check'));
+      contagem.title = doTipo.length ? `${faltam} de ${doTipo.length} ainda não lançados` : 'Nada a lançar';
+      b.append(el('span', t.nome), contagem);
+      b.onclick = () => {
+        LANC.aba = t.id;
+        LANC.ultimoIndice = null;
+        renderLancamentos();
+      };
+      return b;
+    }),
+  );
+
+  const tipo = dados.tipos.find((t) => t.id === LANC.aba);
+  $('lancAcao').replaceChildren(el('strong', 'No sistema patrimonial: '), document.createTextNode(tipo.acao));
+  for (const b of document.querySelectorAll('.segmentado [data-ver]'))
+    b.setAttribute('aria-pressed', String(b.dataset.ver === LANC.ver));
+
+  const termo = $('lancBusca').value.trim().toLowerCase();
+  const doTipo = dados.itens.filter((i) => i.tipo === LANC.aba);
+  LANC.visiveis = doTipo.filter((i) => {
+    if (LANC.ver === 'pendentes' && i.lancado && !LANC.alteracoes.has(i.chave)) return false;
+    if (LANC.ver === 'lancados' && !estaMarcado(i)) return false;
+    return !termo || [i.placa, i.codigo, i.descricao, i.de, i.para, i.detalhe].join(' ').toLowerCase().includes(termo);
+  });
+  $('lancContagem').textContent = `${fmt(LANC.visiveis.length)} de ${fmt(doTipo.length)}`;
+
+  const linhas = LANC.visiveis.map((item, indice) => {
+    const marcado = estaMarcado(item);
+    const alterado = LANC.alteracoes.has(item.chave);
+    const tr = el('tr', '', `${marcado ? 'marcada' : ''}${alterado ? ' alterada' : ''}`);
+    const caixa = document.createElement('input');
+    caixa.type = 'checkbox';
+    caixa.checked = marcado;
+    caixa.disabled = !podeLancar;
+    caixa.setAttribute('aria-label', `Lançado: placa ${item.placa || 'sem placa'}, ${item.descricao}`);
+    const marcar = (evento) => {
+      if (!podeLancar) return;
+      const novo = !estaMarcado(item);
+      const de = evento.shiftKey && LANC.ultimoIndice !== null ? Math.min(LANC.ultimoIndice, indice) : indice;
+      const ate = evento.shiftKey && LANC.ultimoIndice !== null ? Math.max(LANC.ultimoIndice, indice) : indice;
+      for (const outro of LANC.visiveis.slice(de, ate + 1)) alterar(outro, novo);
+      LANC.ultimoIndice = indice;
+      renderLancamentos();
+    };
+    caixa.addEventListener('click', (evento) => {
+      evento.preventDefault();
+      marcar(evento);
+    });
+    if (podeLancar)
+      tr.addEventListener('click', (evento) => {
+        if (evento.target !== caixa && !evento.target.closest('a')) marcar(evento);
+      });
+    const descricao = el('td', '', 'col-descricao');
+    descricao.append(el('span', item.descricao));
+    if (item.detalhe) descricao.append(el('small', item.detalhe));
+    let situacao;
+    if (alterado) situacao = el('span', marcado ? 'Será marcado ao salvar' : 'Será desmarcado ao salvar', 'badge');
+    else if (item.lancado)
+      situacao = el('span', `${new Date(item.lancado.em).toLocaleDateString('pt-BR')} · ${item.lancado.quem}`, 'muted');
+    else situacao = el('span', 'Pendente', 'muted');
+    if (alterado) situacao.dataset.tom = marcado ? 'verde' : 'amarelo';
+    const celula = (conteudo, classe = '') => {
+      const td = el('td', '', classe);
+      td.append(conteudo);
+      return td;
+    };
+    const tdCaixa = el('td', '', 'col-marcar');
+    tdCaixa.append(caixa);
+    tr.append(
+      tdCaixa,
+      el('td', item.placa || '—', 'col-placa'),
+      el('td', item.codigo || '—', 'muted'),
+      descricao,
+      el('td', item.de || '—'),
+      el('td', item.para || '—'),
+      celula(situacao),
+    );
+    return tr;
+  });
+  if (!linhas.length) {
+    const tr = el('tr');
+    const td = el(
+      'td',
+      doTipo.length
+        ? LANC.ver === 'pendentes'
+          ? 'Tudo deste tipo já foi lançado.'
+          : 'Nada encontrado com esse filtro.'
+        : 'Nada a lançar deste tipo.',
+      'vazio-tabela',
+    );
+    td.colSpan = 7;
+    tr.append(td);
+    linhas.push(tr);
+  }
+  $('lancItens').replaceChildren(...linhas);
+
+  const todos = $('lancTodos');
+  const marcados = LANC.visiveis.filter(estaMarcado).length;
+  todos.disabled = !podeLancar || !LANC.visiveis.length;
+  todos.checked = LANC.visiveis.length > 0 && marcados === LANC.visiveis.length;
+  todos.indeterminate = marcados > 0 && marcados < LANC.visiveis.length;
+  $('lancDica').hidden = !podeLancar;
+  renderBarraSalvar();
+}
+
+function alterar(item, marcado) {
+  if (marcado === Boolean(item.lancado)) LANC.alteracoes.delete(item.chave);
+  else LANC.alteracoes.set(item.chave, marcado);
+}
+
+function renderBarraSalvar() {
+  const n = LANC.alteracoes.size;
+  $('barraSalvar').hidden = !n || !podeLancar;
+  $('lancAlteracoes').textContent = n === 1 ? '1 alteração não salva' : `${fmt(n)} alterações não salvas`;
+}
+
+$('lancTodos').onclick = (evento) => {
+  evento.preventDefault();
+  const marcar = LANC.visiveis.some((i) => !estaMarcado(i));
+  for (const item of LANC.visiveis) alterar(item, marcar);
+  renderLancamentos();
+};
+$('lancBusca').oninput = () => {
+  LANC.ultimoIndice = null;
+  renderLancamentos();
+};
+for (const b of document.querySelectorAll('.segmentado [data-ver]'))
+  b.onclick = () => {
+    LANC.ver = b.dataset.ver;
+    LANC.ultimoIndice = null;
+    renderLancamentos();
+  };
+$('lancInventario').onchange = () => {
+  const novo = $('lancInventario').value;
+  if (LANC.alteracoes.size && !confirm('Há marcações não salvas neste inventário. Trocar sem salvar?')) {
+    $('lancInventario').value = LANC.inventario;
+    return;
+  }
+  LANC.alteracoes.clear();
+  carregarLancamentos(novo).catch((e) => avisar(e.message, 'erro'));
+};
+$('lancDescartar').onclick = () => {
+  LANC.alteracoes.clear();
+  renderLancamentos();
+};
+$('lancSalvar').onclick = async () => {
+  const marcar = [...LANC.alteracoes].filter(([, v]) => v).map(([c]) => c);
+  const desmarcar = [...LANC.alteracoes].filter(([, v]) => !v).map(([c]) => c);
+  const botao = $('lancSalvar');
+  botao.disabled = true;
+  try {
+    LANC.dados = await post(`/api/inventarios/${LANC.inventario}/lancamentos`, { marcar, desmarcar });
+    LANC.alteracoes.clear();
+    renderLancamentos();
+    avisar(
+      [
+        marcar.length && `${fmt(marcar.length)} marcado(s) como lançado`,
+        desmarcar.length && `${fmt(desmarcar.length)} desmarcado(s)`,
+      ]
+        .filter(Boolean)
+        .join(' · ') + '. Salvo.',
+      'ok',
+    );
+    refresh().catch(() => {});
+  } catch (erro) {
+    avisar(erro.message, 'erro');
+  } finally {
+    botao.disabled = false;
+  }
+};
+if (!podeLancar)
+  $('lancDescricao').textContent =
+    'O que já foi lançado no sistema patrimonial, com quem lançou e quando. Só o operador do patrimônio pode marcar.';
 
 navegar();
 await refresh();

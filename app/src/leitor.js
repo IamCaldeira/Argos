@@ -15,29 +15,54 @@ const FORMATOS_ML = [
 
 export const nativo = Capacitor.isNativePlatform();
 
+// A câmera nativa enxerga a tela inteira. Fica só com o código cujo centro está dentro da mira
+// (com uma folga pequena) e, havendo mais de um, com o mais perto do centro dela.
+// O plugin dá os cantos em pixels do aparelho; a mira está em pixels CSS.
+export function maisPertoDaMira(codigos, mira, escala = window.devicePixelRatio || 1) {
+  const folga = 0.08 * Math.min(mira.width, mira.height);
+  const cx = mira.left + mira.width / 2;
+  const cy = mira.top + mira.height / 2;
+  let melhor = null;
+  let menor = Infinity;
+  for (const codigo of codigos) {
+    const cantos = codigo.cornerPoints;
+    if (!cantos?.length) continue; // sem posição, não dá para saber se está na mira
+    const x = cantos.reduce((s, [px]) => s + px, 0) / cantos.length / escala;
+    const y = cantos.reduce((s, [, py]) => s + py, 0) / cantos.length / escala;
+    const dentro =
+      x >= mira.left - folga && x <= mira.right + folga && y >= mira.top - folga && y <= mira.bottom + folga;
+    const distancia = Math.hypot(x - cx, y - cy);
+    if (dentro && distancia < menor) [melhor, menor] = [codigo, distancia];
+  }
+  return melhor;
+}
+
 export function criarLeitor() {
   let parar = async () => {};
   let lanterna = async () => {};
   let ativo = false;
 
-  // modo: 'placa' ou 'qr'. video: elemento usado só no navegador.
-  async function iniciar({ modo, video, aoLer, aoErro }) {
+  // modo: 'placa' ou 'qr'. video: elemento usado só no navegador. mira: retângulo da tela onde a placa deve estar.
+  async function iniciar({ modo, video, mira, aoLer, aoErro }) {
     await pararTudo();
     ativo = true;
     try {
-      return await (nativo ? iniciarNativo({ modo, aoLer, aoErro }) : iniciarNavegador({ modo, video, aoLer, aoErro }));
+      return await (nativo
+        ? iniciarNativo({ modo, mira, aoLer, aoErro })
+        : iniciarNavegador({ modo, video, aoLer, aoErro }));
     } catch (erro) {
       await pararTudo(); // não deixa o leitor "ligado" se a câmera não abriu
       throw erro;
     }
   }
 
-  async function iniciarNativo({ modo, aoLer, aoErro }) {
+  async function iniciarNativo({ modo, mira, aoLer, aoErro }) {
     const permissao = await BarcodeScanner.requestPermissions();
     if (permissao.camera !== 'granted' && permissao.camera !== 'limited')
       throw Object.assign(new Error('Permita o uso da câmera.'), { name: 'NotAllowedError' });
     const escuta = await BarcodeScanner.addListener('barcodesScanned', ({ barcodes }) => {
-      const lido = barcodes.find((b) => b.rawValue ?? b.displayValue);
+      const comTexto = barcodes.filter((b) => b.rawValue ?? b.displayValue);
+      const lido = modo === 'qr' || !mira ? comTexto[0] : maisPertoDaMira(comTexto, mira.getBoundingClientRect());
       if (lido) aoLer((lido.rawValue ?? lido.displayValue).trim());
     });
     const erro = await BarcodeScanner.addListener('scanError', (e) => aoErro?.(new Error(e.message)));

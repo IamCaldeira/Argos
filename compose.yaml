@@ -1,0 +1,88 @@
+# Argos no servidor próprio da prefeitura.
+#   argos  - o sistema (sem porta publicada: só o Caddy o alcança)
+#   caddy  - HTTPS com certificado automático (Let's Encrypt), única porta aberta para fora
+#   copias - backup cifrado e diário para fora do servidor (restic)
+#
+# Configuração no arquivo .env ao lado deste (modelo em deploy/argos.env.exemplo).
+# Cada serviço recebe só as variáveis de que precisa.
+name: argos
+
+services:
+  argos:
+    build: .
+    image: argos:latest
+    restart: unless-stopped
+    environment:
+      ARGOS_DOMINIO: ${ARGOS_DOMINIO:?defina ARGOS_DOMINIO no .env}
+      ARGOS_URL_PUBLICA: ${ARGOS_URL_PUBLICA:-}
+      ARGOS_CHAVE_MESTRA: ${ARGOS_CHAVE_MESTRA:?defina ARGOS_CHAVE_MESTRA no .env}
+      ARGOS_ATRAS_DE_PROXY: '1'
+    volumes:
+      - dados:/dados
+    expose:
+      - '3000'
+    networks: [interna]
+    # Endurecimento do contêiner: sistema de arquivos só leitura, sem capacidades do Linux,
+    # sem ganho de privilégio e com limites de memória e processos.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 2g
+    pids_limit: 200
+    logging: &logs
+      driver: json-file
+      options: { max-size: '10m', max-file: '5' }
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      argos:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      ARGOS_DOMINIO: ${ARGOS_DOMINIO}
+      ARGOS_EMAIL_CERTIFICADO: ${ARGOS_EMAIL_CERTIFICADO:?defina ARGOS_EMAIL_CERTIFICADO no .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    networks: [interna]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    logging: *logs
+
+  copias:
+    image: restic/restic:0.17.3
+    restart: unless-stopped
+    entrypoint: ['/bin/sh', '/scripts/agendar-copias.sh']
+    environment:
+      TZ: America/Sao_Paulo
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?defina RESTIC_REPOSITORY no .env}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?defina RESTIC_PASSWORD no .env}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      COPIAS_HORARIO: ${COPIAS_HORARIO:-0 3 * * *}
+      COPIAS_AVISO_URL: ${COPIAS_AVISO_URL:-}
+    volumes:
+      - dados:/dados:ro
+      - ./deploy/copias.sh:/scripts/copias.sh:ro
+      - ./deploy/agendar-copias.sh:/scripts/agendar-copias.sh:ro
+      - ./deploy/ssh:/root/.ssh:ro
+      - restic_cache:/root/.cache/restic
+    logging: *logs
+
+networks:
+  interna: {}
+
+volumes:
+  dados:
+  caddy_dados:
+  caddy_config:
+  restic_cache:

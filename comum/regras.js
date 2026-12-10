@@ -48,8 +48,8 @@ export function classificar(indice, registros, unidade, placa) {
   const cadastros = ativos(registros, 'cadastro');
 
   const cadastrado = cadastros.find((c) => normalizar(c.placa) === chave);
-  if (cadastrado) return saida('cadastrado', 'verde', 'Cadastrado nesta vistoria', cadastrado.descricao);
-  if (!bem) return saida('sem-cadastro', 'amarelo', 'Placa sem cadastro', 'Não consta na base da prefeitura');
+  if (cadastrado) return saida('cadastrado', 'azul', 'Cadastrado nesta vistoria', cadastrado.descricao);
+  if (!bem) return saida('sem-cadastro', 'azul', 'Placa sem cadastro', 'Não consta na base da prefeitura');
 
   const troca = cadastros.find((c) => c.codigoAntigo === bem.codigo);
   if (troca) return saida('antiga', 'amarelo', 'Placa antiga já substituída', `Nova placa: ${troca.placa}`);
@@ -291,7 +291,7 @@ export function apurar(bens, registros) {
       situacao = 'pendente';
       unidade.pendentes.push({ bem });
     }
-    situacoes[bem.codigo] = { situacao, unidade: achadoEm ?? origem };
+    situacoes[bem.codigo] = { situacao, unidade: achadoEm ?? origem, origem };
   }
 
   for (const c of placasNovas.values()) {

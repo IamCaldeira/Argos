@@ -1,39 +1,40 @@
+// Ponto de entrada do Argos. Toda a configuração vem de variáveis de ambiente (veja lib/config.js).
+// Em produção roda dentro do Docker, atrás do Caddy (HTTPS); em desenvolvimento, em http://localhost:3000.
 import { createServer } from 'node:http';
-import { networkInterfaces } from 'node:os';
 import { spawn } from 'node:child_process';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { criarServidor } from './lib/servidor.js';
+import { lerConfig, ErroConfig } from './lib/config.js';
 import { mostrarBanner } from './lib/banner.js';
 
-const PORTA_PC = Number(process.env.PC_PORT) || 3000;
-const PORTA_CELULAR = Number(process.env.CELULAR_PORT) || 3444;
-
-// Endereços do computador na rede, deixando por último os de placas virtuais.
-function enderecos() {
-  const achados = [];
-  for (const [nome, lista] of Object.entries(networkInterfaces())) {
-    for (const rede of lista) {
-      if (rede.family !== 'IPv4' || rede.internal || rede.address.startsWith('169.254.')) continue;
-      const virtual = /vethernet|virtual|vmware|wsl|hyper-v|docker|vpn/i.test(nome);
-      const rank =
-        (virtual ? 10 : 0) + (rede.address.startsWith('192.168.') ? 0 : 2) + (/wi-?fi|wlan/i.test(nome) ? 0 : 1);
-      achados.push({ endereco: rede.address, rank });
-    }
-  }
-  return achados.sort((a, b) => a.rank - b.rank).map((a) => a.endereco);
+let config;
+try {
+  config = lerConfig(process.env, fileURLToPath(new URL('./dados', import.meta.url)));
+} catch (erro) {
+  if (!(erro instanceof ErroConfig)) throw erro;
+  console.error(`\nConfiguração incompleta: ${erro.message}\n`);
+  process.exit(1);
 }
 
-mostrarBanner();
+if (!config.producao) mostrarBanner();
+const app = criarServidor(config);
 
-const app = criarServidor({
-  dataDir: process.env.ARGOS_DADOS ?? fileURLToPath(new URL('./dados', import.meta.url)),
-  urlsCelular: () => enderecos().map((e) => `http://${e}:${PORTA_CELULAR}`),
-});
+// Cópia consistente do banco a cada 15 minutos, em dados/copia-para-backup/. É ela que o backup
+// externo (restic) leva para fora do servidor; o arquivo vivo do banco nunca é copiado direto.
+const copiaParaBackup = () => {
+  try {
+    app.copiaParaBackup(join(config.dataDir, 'copia-para-backup', 'argos.db'));
+  } catch (erro) {
+    console.error('Falha ao preparar a cópia para o backup:', erro.message);
+  }
+};
+copiaParaBackup();
+setInterval(copiaParaBackup, 15 * 60_000).unref();
 
-// Abre o site no navegador padrão assim que o servidor estiver pronto.
-// ARGOS_SEM_NAVEGADOR=1 desliga (para quem roda o servidor sem tela).
+// Em desenvolvimento, abre o site no navegador. ARGOS_SEM_NAVEGADOR=1 desliga.
 function abrirNavegador(url) {
-  if (process.env.ARGOS_SEM_NAVEGADOR) return;
+  if (config.producao || process.env.ARGOS_SEM_NAVEGADOR) return;
   const [comando, args] =
     process.platform === 'win32'
       ? ['cmd', ['/c', 'start', '', url]] // '' chega ao cmd como "" (título vazio do start)
@@ -48,24 +49,37 @@ function abrirNavegador(url) {
   }
 }
 
-const URL_PC = `http://localhost:${PORTA_PC}`;
-const servidorPc = createServer(app.pc);
-servidorPc.on('error', (erro) => {
-  if (erro.code !== 'EADDRINUSE') throw erro;
-  // O Argos já está aberto em outra janela: só mostra o site que já está rodando.
-  console.log(`\nO Argos já está rodando em outra janela. Abrindo ${URL_PC} no navegador.`);
-  abrirNavegador(URL_PC);
+const servidor = createServer(app.tratar);
+// Limites contra conexões lentas ou penduradas (o envio de PDFs grandes cabe com folga).
+servidor.headersTimeout = 30_000;
+servidor.requestTimeout = 15 * 60_000;
+servidor.keepAliveTimeout = 10_000;
+
+servidor.on('error', (erro) => {
+  if (erro.code !== 'EADDRINUSE' || config.producao) throw erro;
+  console.log(`\nO Argos já está rodando em outra janela. Abrindo ${config.urlPublica} no navegador.`);
+  abrirNavegador(config.urlPublica);
   process.exit(0);
 });
-servidorPc.listen(PORTA_PC, '127.0.0.1', () => {
-  console.log(`\nArgos · no computador: ${URL_PC} (abrindo no navegador...)`);
-  abrirNavegador(URL_PC);
+
+// Em produção escuta em todas as interfaces do contêiner (que não publica a porta: só o Caddy a alcança).
+const endereco = config.producao ? '0.0.0.0' : '127.0.0.1';
+servidor.listen(config.porta, endereco, () => {
+  console.log(`\nArgos no ar: ${config.urlPublica}${config.producao ? ' (produção)' : ''}`);
+  if (!app.contas.existeAlguem())
+    console.log(
+      '\nNenhum usuário ainda. Crie o administrador com:\n  npm run criar-admin -- <login> "<Nome completo>"\n',
+    );
+  abrirNavegador(config.urlPublica);
 });
-createServer(app.celular).listen(PORTA_CELULAR, '0.0.0.0', () => {
-  const [primeiro] = enderecos();
-  console.log(
-    primeiro
-      ? `O celular sincroniza em: http://${primeiro}:${PORTA_CELULAR} (pelo QR code do aplicativo)\n`
-      : 'Aviso: sem rede. O celular não conseguirá sincronizar.\n',
-  );
-});
+
+// Desliga com calma quando o Docker manda parar: termina os pedidos em andamento e fecha o banco.
+for (const sinal of ['SIGTERM', 'SIGINT']) {
+  process.on(sinal, () => {
+    servidor.close(() => {
+      app.fechar();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 10_000).unref();
+  });
+}

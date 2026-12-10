@@ -25,6 +25,7 @@
           </div>
           <p id="gavetaInventario">Nenhuma vistoria baixada</p>
           <p id="gavetaDupla" class="suave"></p>
+          <p id="gavetaUsuario" class="suave"></p>
         </div>
         <div class="gaveta-faixa"></div>
         <div class="gaveta-lista" id="gavetaLista"></div>
@@ -53,11 +54,11 @@
         <div class="grade">
           <button id="btnSincronizar" class="acao primario" type="button">
             <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
-            <span><strong>Sincronizar</strong><small>ler o QR code do computador</small></span>
+            <span><strong>Sincronizar</strong><small id="dicaSincronizar">baixar a base do Argos</small></span>
           </button>
           <button id="btnEnviar" class="acao" type="button">
             <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-            <span><strong>Enviar ao computador</strong><small id="pendentesEnvio"></small></span>
+            <span><strong>Enviar ao Argos</strong><small id="pendentesEnvio"></small></span>
           </button>
         </div>
         <div class="carregando" id="carregando" role="status" hidden>
@@ -79,7 +80,7 @@
             </div>
           </details>
           <details id="semWifi">
-            <summary><i class="fa-solid fa-wifi" aria-hidden="true"></i> Sem Wi-Fi? Usar arquivo</summary>
+            <summary><i class="fa-solid fa-wifi" aria-hidden="true"></i> Sem internet? Usar arquivo</summary>
             <div class="grade">
               <label class="botao"
                 ><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Carregar base<input
@@ -93,7 +94,7 @@
               </button>
             </div>
             <button id="btnManual" type="button" class="link">
-              <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Digitar endereço e chave do computador
+              <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Trocar o endereço ou o usuário
             </button>
           </details>
         </section>
@@ -179,14 +180,14 @@
         <button id="cancelaQr" class="barra-btn" type="button" aria-label="Cancelar">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
-        <div class="barra-titulo"><strong>Sincronizar</strong><span>Leia o QR code na tela do computador</span></div>
+        <div class="barra-titulo"><strong>Sincronizar</strong><span>Leia o QR code na tela do Argos</span></div>
       </header>
       <div class="janela-qr">
         <video id="videoQr" playsinline muted></video>
         <div class="mira-qr" aria-hidden="true"><span></span></div>
       </div>
       <div class="rodape-qr">
-        <p>No computador, abra <b>Inventário e celular</b> e aponte a câmera para o código.</p>
+        <p>No site do Argos, abra <b>Inventário e celular</b> e aponte a câmera para o código.</p>
         <button id="cancelaQr2" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button>
       </div>
     </div>
@@ -205,6 +206,22 @@
       </form>
     </dialog>
 
+    <dialog id="dlgConfirmar" class="confirmar">
+      <form method="dialog">
+        <div class="confirmar-icone" id="confirmarIcone" aria-hidden="true"><i class="fa-solid fa-trash-can"></i></div>
+        <h2 id="confirmarTitulo"></h2>
+        <p id="confirmarTexto"></p>
+        <div class="confirmar-placa" id="confirmarPlaca" hidden>
+          <strong id="confirmarNumero"></strong>
+          <span id="confirmarDetalhe"></span>
+        </div>
+        <div class="grade">
+          <button value="nao" id="confirmarNao"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
+          ><button value="sim" id="confirmarSim" class="perigo"></button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="dlgConcluir">
       <form method="dialog">
         <h2>Concluir a unidade</h2>
@@ -218,17 +235,48 @@
       </form>
     </dialog>
 
-    <dialog id="dlgManual">
-      <form method="dialog" id="formManual">
-        <h2>Conectar ao computador</h2>
+    <dialog id="dlgEntrar">
+      <form method="dialog" id="formEntrar">
+        <h2>Entrar no Argos</h2>
+        <p class="suave" id="entrarMotivo">Use o seu usuário. Cada pessoa da dupla tem o próprio login.</p>
         <label class="campo"
-          ><span>Endereço do computador</span>
-          <input id="urlManual" placeholder="http://192.168.0.10:3444" autocomplete="off" inputmode="url"
+          ><span>Endereço do Argos</span>
+          <input
+            id="urlArgos"
+            placeholder="https://argos.caldeirademinas.mg.gov.br"
+            autocomplete="off"
+            autocapitalize="none"
+            inputmode="url"
+            required
         /></label>
-        <label class="campo"><span>Chave</span> <input id="chaveManual" autocomplete="off" /></label>
+        <button type="button" id="lerEndereco" class="link">
+          <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Ler o endereço pelo QR code do site
+        </button>
+        <label class="campo"
+          ><span>Login</span> <input id="loginArgos" autocomplete="username" autocapitalize="none" required
+        /></label>
+        <label class="campo"
+          ><span>Senha</span> <input id="senhaArgos" type="password" autocomplete="current-password" required
+        /></label>
+        <label class="campo" id="campoCodigo" hidden
+          ><span>Código de verificação</span>
+          <input id="codigoArgos" inputmode="numeric" autocomplete="one-time-code" placeholder="6 dígitos"
+        /></label>
+        <div id="campoNovaSenha" hidden>
+          <p class="aviso-campo">
+            Troque a senha provisória por uma só sua (10 caracteres ou mais, com letras e números).
+          </p>
+          <label class="campo"
+            ><span>Nova senha</span> <input id="novaSenha" type="password" autocomplete="new-password"
+          /></label>
+          <label class="campo"
+            ><span>Repita a nova senha</span> <input id="novaSenha2" type="password" autocomplete="new-password"
+          /></label>
+        </div>
+        <p class="erro" id="erroEntrar" role="alert"></p>
         <div class="grade">
           <button type="button" data-fechar><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
-          ><button class="primario">Sincronizar</button>
+          ><button class="primario" id="btnEntrar">Entrar</button>
         </div>
       </form>
     </dialog>

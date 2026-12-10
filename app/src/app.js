@@ -17,6 +17,7 @@ const icone = (nome) => {
 };
 const FALHA_APOS_MS = 8000; // sem leitura até o card vermelho
 const MESMA_PLACA_MS = 2500; // a mesma placa parada na câmera não conta de novo
+const PAUSA_ENTRE_PLACAS_MS = 2000; // depois de uma leitura, espera antes de aceitar outra placa
 const LIMITE_LISTA = 100;
 
 const S = {
@@ -32,7 +33,8 @@ const S = {
     faixaDe: '',
     faixaAte: '',
     url: '',
-    chave: '',
+    token: '', // token só deste aparelho, recebido ao entrar com usuário e senha
+    usuario: null, // { nome, login } de quem entrou neste celular
     sala: '',
   },
   enviadoTs: 0,
@@ -100,6 +102,37 @@ function apuracaoDaUnidade() {
 }
 const placaOuSem = (placa) => placa || 'sem placa';
 
+// Confirmação no visual do aplicativo (no lugar do confirm() do Android). Resolve true se a pessoa confirmar.
+function confirmar({
+  titulo,
+  texto = '',
+  placa,
+  detalhe = '',
+  cor = '',
+  rotulo,
+  simbolo = 'trash-can',
+  perigo = true,
+}) {
+  const dlg = $('dlgConfirmar');
+  $('confirmarIcone').className = `confirmar-icone${perigo ? '' : ' aviso'}`;
+  $('confirmarIcone').replaceChildren(icone(simbolo));
+  $('confirmarTitulo').textContent = titulo;
+  $('confirmarTexto').textContent = texto;
+  $('confirmarTexto').hidden = !texto;
+  $('confirmarPlaca').hidden = !placa;
+  $('confirmarPlaca').className = `confirmar-placa ${cor}`;
+  $('confirmarNumero').textContent = placa ?? '';
+  $('confirmarDetalhe').textContent = detalhe;
+  $('confirmarSim').className = perigo ? 'perigo' : 'primario';
+  $('confirmarSim').replaceChildren(icone(perigo ? simbolo : 'check'), ` ${rotulo}`);
+  dlg.returnValue = '';
+  return new Promise((resolver) => {
+    dlg.addEventListener('close', () => resolver(dlg.returnValue === 'sim'), { once: true });
+    dlg.showModal();
+    $('confirmarNao').focus();
+  });
+}
+
 function guardar(registro) {
   const anterior = S.registros[registro.id];
   registro.ts = Math.max(Date.now(), (anterior?.ts ?? 0) + 1);
@@ -113,33 +146,70 @@ function guardar(registro) {
 const meus = () => Object.values(S.registros).filter((r) => r.aparelho === S.config.aparelho);
 const naoEnviados = () => meus().filter((r) => r.ts > S.enviadoTs).length;
 
-// ---------- Comunicação com o computador ----------
+// ---------- Comunicação com o Argos ----------
 
 const comTempo = (promessa, ms = 15000) =>
   Promise.race([
     promessa,
-    new Promise((_, falha) => setTimeout(() => falha(new Error('O computador não respondeu. Confira o Wi-Fi.')), ms)),
+    new Promise((_, falha) => setTimeout(() => falha(new Error('O Argos não respondeu. Confira a internet.')), ms)),
   ]);
 
-async function pedir(caminho, opcoes = {}, tempo = 15000) {
-  if (!S.config.url) throw new Error('Sincronize primeiro, lendo o QR code do computador.');
+// Endereço de produção embutido no build (ARGOS_URL); o usuário pode trocar ao entrar.
+const URL_PADRAO = typeof __ARGOS_URL__ === 'string' ? __ARGOS_URL__ : '';
+
+// Só HTTPS. HTTP só para testes locais (o Android também bloqueia HTTP: network_security_config.xml).
+function normalizarUrl(texto) {
+  let t = String(texto ?? '').trim();
+  if (!t) throw new Error('Informe o endereço do Argos.');
+  if (!/^https?:\/\//i.test(t)) t = `https://${t}`;
+  let url;
+  try {
+    url = new URL(t);
+  } catch {
+    throw new Error('Endereço inválido.');
+  }
+  const interno = ['localhost', '127.0.0.1', '10.0.2.2'].includes(url.hostname); // testes no emulador
+  if (url.protocol !== 'https:' && !interno) throw new Error('Use o endereço com https://');
+  return url.origin;
+}
+
+async function requisitar(base, caminho, opcoes = {}, tempo = 15000, token = '') {
   let res;
   try {
     res = await comTempo(
-      fetch(S.config.url.replace(/\/$/, '') + caminho, {
+      fetch(base + caminho, {
         ...opcoes,
-        headers: { authorization: `Bearer ${S.config.chave}`, 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       }),
       tempo,
     );
   } catch (erro) {
     throw new Error(
-      erro.message.includes('respondeu') ? erro.message : 'Não consegui falar com o computador. Confira o Wi-Fi.',
+      erro.message.includes('respondeu') ? erro.message : 'Não consegui falar com o Argos. Confira a internet.',
     );
   }
   const corpo = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(corpo.error ?? 'Erro no computador.');
+  if (!res.ok) {
+    const erro = new Error(corpo.error ?? 'Erro no Argos.');
+    erro.status = res.status;
+    throw erro;
+  }
   return corpo;
+}
+
+async function pedir(caminho, opcoes = {}, tempo = 15000) {
+  if (!S.config.url || !S.config.token) throw new Error('Entre com seu usuário antes (toque em Sincronizar).');
+  try {
+    return await requisitar(S.config.url, `/api/celular${caminho}`, opcoes, tempo, S.config.token);
+  } catch (erro) {
+    // Token vencido, revogado pelo administrador ou senha trocada: entra de novo. Nada do celular se perde.
+    if (erro.status === 401) {
+      S.config.token = '';
+      await salvarConfig();
+      throw new Error('Entre de novo com seu usuário e senha. O que está no celular continua guardado.');
+    }
+    throw erro;
+  }
 }
 
 async function fotosPendentes() {
@@ -156,9 +226,9 @@ async function enviar() {
   if (!S.pacote) throw new Error('Não há vistoria baixada neste celular.');
   const inicio = Date.now();
   const fotos = await fotosPendentes();
-  carregando('Enviando ao computador…');
+  carregando('Enviando ao Argos…');
   const resposta = await pedir(
-    '/api/enviar',
+    '/enviar',
     { method: 'POST', body: JSON.stringify({ inventario: S.pacote.inventario.id, registros: S.registros, fotos }) },
     120000,
   );
@@ -205,8 +275,8 @@ async function sincronizar() {
     }
   }
   // A base da prefeitura inteira passa de 10 MB: no Wi-Fi do prédio pode levar mais de um minuto.
-  carregando('Baixando a base de bens do computador…');
-  const pacote = await pedir('/api/sincronizar', {}, 180000);
+  carregando('Baixando a base de bens do Argos…');
+  const pacote = await pedir('/sincronizar', {}, 180000);
   carregando('Guardando a base no celular…');
   await receberPacote(pacote);
 }
@@ -282,6 +352,9 @@ function abrirGaveta() {
   $('gavetaDupla').textContent = S.config.dupla
     ? `Dupla: ${S.config.dupla}`
     : 'Informe os nomes da dupla na tela inicial';
+  $('gavetaUsuario').textContent = S.config.token
+    ? `Conectado como ${S.config.usuario?.nome ?? ''}`
+    : 'Não conectado ao Argos';
   const voltarAoInicio = () => (S.unidade ? sairDaUnidade() : null);
   $('gavetaLista').replaceChildren(
     el('p', 'MÓDULOS', 'gaveta-grupo'),
@@ -300,28 +373,30 @@ function abrirGaveta() {
       ),
     ),
     el('p', 'SINCRONIZAÇÃO', 'gaveta-grupo'),
-    itemGaveta('Sincronizar (ler QR code)', 'qrcode', async () => {
+    itemGaveta('Sincronizar', 'rotate', async () => {
       await voltarAoInicio();
-      iniciarQr();
+      $('btnSincronizar').click();
     }),
     itemGaveta(
-      'Enviar ao computador',
+      'Enviar ao Argos',
       'paper-plane',
       async () => {
         await voltarAoInicio();
-        comAviso(enviar, 'Tudo enviado ao computador.');
+        $('btnEnviar').click();
       },
       { selo: pendentes ? String(pendentes) : '', alerta: true },
     ),
-    itemGaveta('Sem Wi-Fi: usar arquivo', 'file-export', async () => {
+    itemGaveta('Sem internet: usar arquivo', 'file-export', async () => {
       await voltarAoInicio();
       $('semWifi').open = true;
       $('semWifi').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }),
-    itemGaveta('Digitar endereço do computador', 'keyboard', async () => {
+    el('p', 'CONTA', 'gaveta-grupo'),
+    itemGaveta(S.config.token ? 'Trocar o usuário' : 'Entrar no Argos', 'right-to-bracket', async () => {
       await voltarAoInicio();
-      $('btnManual').click();
+      abrirEntrar();
     }),
+    ...(S.config.token ? [itemGaveta('Sair deste celular', 'right-from-bracket', sairDoCelular)] : []),
   );
   $('gaveta').classList.remove('saindo');
   $('gaveta').hidden = false;
@@ -353,7 +428,12 @@ function renderizarInicio() {
     const aviso = el('div', '', 'aviso');
     aviso.append(
       icone('circle-info'),
-      el('p', 'Nenhuma vistoria neste celular. Toque em Sincronizar e leia o QR code do computador.'),
+      el(
+        'p',
+        S.config.token
+          ? 'Nenhuma vistoria neste celular. Toque em Sincronizar para baixar a base.'
+          : 'Nenhuma vistoria neste celular. Toque em Sincronizar e entre com seu usuário.',
+      ),
     );
     estado.append(aviso);
   } else {
@@ -412,8 +492,10 @@ function renderizarInicio() {
   );
 }
 
-$('btnSincronizar').onclick = () => iniciarQr();
-$('btnEnviar').onclick = () => comAviso(enviar, 'Tudo enviado ao computador.');
+const sincronizarAgora = () => comAviso(sincronizar, 'Base sincronizada. Escolha a unidade para começar.');
+const enviarAgora = () => comAviso(enviar, 'Tudo enviado ao Argos.');
+$('btnSincronizar').onclick = () => (S.config.token ? sincronizarAgora() : abrirEntrar('', sincronizarAgora));
+$('btnEnviar').onclick = () => (S.config.token ? enviarAgora() : abrirEntrar('', enviarAgora));
 $('dupla').onchange = () => {
   S.config.dupla = $('dupla').value.trim();
   salvarConfig();
@@ -429,17 +511,97 @@ for (const [id, campo] of [
 }
 $('buscaUnidade').oninput = renderizarInicio;
 
-$('btnManual').onclick = () => {
-  $('urlManual').value = S.config.url;
-  $('chaveManual').value = S.config.chave;
-  $('dlgManual').showModal();
+$('btnManual').onclick = () => abrirEntrar();
+
+// ---------- Entrar no Argos (usuário e senha de cada pessoa) ----------
+let depoisDeEntrar = null;
+function nomeDoAparelho() {
+  const modelo = navigator.userAgent
+    .match(/Android [\d.]+; ([^;)]+)/)?.[1]
+    ?.replace(/ Build.*/, '')
+    .trim();
+  return `${modelo || 'Celular'} (${S.config.aparelho})`;
+}
+function abrirEntrar(motivo = '', depois = null) {
+  depoisDeEntrar = depois ?? depoisDeEntrar;
+  $('entrarMotivo').textContent = motivo || 'Use o seu usuário. Cada pessoa da dupla tem o próprio login.';
+  $('urlArgos').value = S.config.url || URL_PADRAO;
+  $('loginArgos').value = S.config.usuario?.login ?? '';
+  for (const id of ['senhaArgos', 'codigoArgos', 'novaSenha', 'novaSenha2']) $(id).value = '';
+  $('campoCodigo').hidden = true;
+  $('campoNovaSenha').hidden = true;
+  $('codigoArgos').required = $('novaSenha').required = $('novaSenha2').required = false;
+  $('erroEntrar').textContent = '';
+  if (!$('dlgEntrar').open) $('dlgEntrar').showModal();
+  ($('urlArgos').value ? $('loginArgos') : $('urlArgos')).focus();
+}
+$('formEntrar').onsubmit = async (evento) => {
+  evento.preventDefault();
+  $('erroEntrar').textContent = '';
+  $('btnEntrar').disabled = true;
+  try {
+    const url = normalizarUrl($('urlArgos').value);
+    const corpo = { login: $('loginArgos').value.trim(), senha: $('senhaArgos').value, aparelho: nomeDoAparelho() };
+    if (!$('campoCodigo').hidden) corpo.codigo = $('codigoArgos').value.trim();
+    if (!$('campoNovaSenha').hidden) {
+      if ($('novaSenha').value !== $('novaSenha2').value) throw new Error('As duas senhas não são iguais.');
+      corpo.novaSenha = $('novaSenha').value;
+    }
+    const r = await requisitar(url, '/api/celular/entrar', { method: 'POST', body: JSON.stringify(corpo) });
+    if (r.etapa === 'codigo') {
+      $('campoCodigo').hidden = false;
+      $('codigoArgos').required = true;
+      $('codigoArgos').focus();
+      return;
+    }
+    if (r.etapa === 'trocarSenha') {
+      $('campoNovaSenha').hidden = false;
+      $('novaSenha').required = $('novaSenha2').required = true;
+      $('novaSenha').focus();
+      return;
+    }
+    S.config.url = url;
+    S.config.token = r.token;
+    S.config.usuario = r.usuario;
+    await salvarConfig();
+    $('dlgEntrar').close();
+    const depois = depoisDeEntrar;
+    depoisDeEntrar = null;
+    renderizar();
+    if (depois) depois();
+  } catch (erro) {
+    $('erroEntrar').textContent = erro.message;
+  } finally {
+    $('btnEntrar').disabled = false;
+  }
 };
-$('formManual').onsubmit = () => {
-  S.config.url = $('urlManual').value.trim();
-  S.config.chave = $('chaveManual').value.trim();
-  salvarConfig();
-  comAviso(sincronizar, 'Base sincronizada.');
+$('lerEndereco').onclick = () => {
+  $('dlgEntrar').close();
+  iniciarQr();
 };
+
+async function sairDoCelular() {
+  const pendentes = naoEnviados();
+  const aviso = pendentes
+    ? `Há ${pendentes} registro(s) não enviados. Eles continuam guardados no celular, mas só vão para o Argos depois de entrar de novo. Sair mesmo assim?`
+    : 'Sair do Argos neste celular? Para sincronizar de novo, será preciso entrar com usuário e senha.';
+  const sair = await confirmar({
+    titulo: 'Sair do Argos neste celular?',
+    texto: aviso.replace(/ Sair mesmo assim?$/, '').replace(/^Sair do Argos neste celular? /, ''),
+    rotulo: 'Sair',
+    simbolo: 'right-from-bracket',
+  });
+  if (!sair) return;
+  try {
+    await pedir('/sair', { method: 'POST', body: '{}' });
+  } catch {
+    // Sem internet: o token some daqui de qualquer jeito; o administrador pode desconectá-lo pelo site.
+  }
+  S.config.token = '';
+  S.config.usuario = null;
+  await salvarConfig();
+  renderizar();
+}
 
 $('arquivoBase').onchange = (evento) => {
   const arquivo = evento.target.files[0];
@@ -485,7 +647,7 @@ $('btnArquivo').onclick = () =>
     }
   }, null);
 
-// ---------- Ler o QR code do computador ----------
+// ---------- Ler o QR code com o endereço do Argos ----------
 
 async function iniciarQr() {
   $('erroInicio').textContent = '';
@@ -502,12 +664,16 @@ async function iniciarQr() {
         } catch {
           return;
         }
-        if (!dados?.u || !dados?.k) return;
+        if (!dados?.u) return;
         await fecharQr();
-        S.config.url = dados.u;
-        S.config.chave = dados.k;
+        try {
+          S.config.url = normalizarUrl(dados.u);
+        } catch (erro) {
+          $('erroInicio').textContent = erro.message;
+          return;
+        }
         await salvarConfig();
-        comAviso(sincronizar, 'Base sincronizada. Escolha a unidade para começar.');
+        abrirEntrar('Endereço lido. Agora entre com seu usuário.');
       },
       aoErro: (erro) => console.error(erro),
     });
@@ -531,6 +697,7 @@ let audio;
 let ultimoCodigo = '';
 let ultimoVisto = 0;
 let ultimaLeitura = 0;
+let ultimaAceita = 0;
 let avisouFalha = false;
 let cartaoTimer;
 
@@ -566,6 +733,7 @@ async function ligarCamera() {
     const { lanterna } = await leitor.iniciar({
       modo: 'placa',
       video: $('video'),
+      mira: document.querySelector('#janela .mira'),
       aoLer: aoLerPlaca,
       aoErro: (erro) => console.error(erro),
     });
@@ -608,21 +776,26 @@ function mostrarCartao(cor, titulo, codigo, detalhe, { acao, estados } = {}) {
 }
 
 function sinal(cor) {
-  navigator.vibrate?.(cor === 'verde' ? 80 : [120, 80, 120]);
+  navigator.vibrate?.({ verde: 80, azul: [80, 60, 80] }[cor] ?? [120, 80, 120]);
   if (!audio) return;
   const osc = audio.createOscillator();
   const ganho = audio.createGain();
-  osc.frequency.value = { verde: 1200, amarelo: 600, vermelho: 250 }[cor];
+  osc.frequency.value = { verde: 1200, azul: 900, amarelo: 600, vermelho: 250 }[cor];
   ganho.gain.value = 0.15;
   osc.connect(ganho).connect(audio.destination);
   osc.start();
-  osc.stop(audio.currentTime + (cor === 'verde' ? 0.1 : 0.35));
+  osc.stop(audio.currentTime + ({ verde: 0.1, azul: 0.2 }[cor] ?? 0.35));
 }
 
 function aoLerPlaca(texto) {
   if (!S.pacote || (!S.unidade && !S.capturando)) return;
   if (document.querySelector('dialog[open]')) return;
   const agora = Date.now();
+  if (!S.capturando && agora - ultimaAceita < PAUSA_ENTRE_PLACAS_MS) {
+    // Pausa entre placas: ignora outras placas, mas a mesma continua "vista" para não contar de novo.
+    if (texto === ultimoCodigo) ultimoVisto = ultimaLeitura = agora;
+    return;
+  }
   const igual = texto === ultimoCodigo && agora - ultimoVisto < MESMA_PLACA_MS;
   ultimoCodigo = texto;
   ultimoVisto = ultimaLeitura = agora;
@@ -634,6 +807,7 @@ function aoLerPlaca(texto) {
     sinal('verde');
     $('dlgItem').showModal();
   } else if (!igual) {
+    ultimaAceita = agora;
     conferir(texto, false);
   }
 }
@@ -738,7 +912,7 @@ $('dlgConcluir').onclose = () => {
       'verde',
       situacao === 'concluida' ? 'Unidade concluída' : 'Sua parte foi concluída',
       '',
-      'Envie ao computador quando voltar ao Departamento.',
+      'Envie ao Argos quando tiver internet.',
     );
 };
 
@@ -854,7 +1028,14 @@ form.onsubmit = async (evento) => {
     de &&
     ate &&
     (Number(dados.placa) < Number(de) || Number(dados.placa) > Number(ate)) &&
-    !confirm(`A placa ${dados.placa} está fora do intervalo que você levou (${de} a ${ate}). Usar mesmo assim?`)
+    !(await confirmar({
+      titulo: 'Placa fora do intervalo',
+      texto: `Esta placa não está entre as que você levou (${de} a ${ate}). Usar mesmo assim?`,
+      placa: dados.placa,
+      rotulo: 'Usar esta placa',
+      simbolo: 'triangle-exclamation',
+      perigo: false,
+    }))
   )
     return;
   let registro;
@@ -880,8 +1061,8 @@ form.onsubmit = async (evento) => {
   guardar(registro);
   ultimoCodigo = registro.placa;
   ultimoVisto = ultimaLeitura = Date.now();
-  mostrarCartao('verde', 'Item cadastrado', registro.placa, registro.descricao);
-  sinal('verde');
+  mostrarCartao('azul', 'Item cadastrado', registro.placa, registro.descricao);
+  sinal('azul');
 };
 
 for (const botao of document.querySelectorAll('[data-fechar]')) botao.onclick = () => botao.closest('dialog').close();
@@ -905,7 +1086,7 @@ function itensDaAba() {
         texto: r.codigoAntigo
           ? `${r.descricao} (substitui ${placaOuSem(S.indice.porCodigo.get(r.codigoAntigo)?.placa)})`
           : r.descricao,
-        cor: 'verde',
+        cor: 'azul',
         excluir: () => guardar({ ...r, removido: true }),
       }));
   }
@@ -942,7 +1123,20 @@ function renderizarVistoria() {
     if (item.excluir) {
       const botao = el('button', 'Excluir');
       botao.type = 'button';
-      botao.onclick = () => confirm(`Excluir a placa ${item.placa}?`) && item.excluir();
+      botao.onclick = async () => {
+        const sim = await confirmar({
+          titulo: 'Excluir esta placa?',
+          texto:
+            S.aba === 'cadastrados'
+              ? 'O cadastro deste item é desfeito.'
+              : 'Ela sai da vistoria desta unidade. Se for lida de novo, volta a contar.',
+          placa: item.placa,
+          detalhe: item.texto,
+          cor: item.cor,
+          rotulo: 'Excluir',
+        });
+        if (sim) item.excluir();
+      };
       li.append(botao);
     }
     return li;
@@ -972,4 +1166,4 @@ $('dupla').value = S.config.dupla;
 $('faixaDe').value = S.config.faixaDe;
 $('faixaAte').value = S.config.faixaAte;
 renderizar();
-if (window.__argosTeste) window.__argos = { S, conferir, leitor };
+if (window.__argosTeste) window.__argos = { S, conferir, leitor, confirmar };

@@ -4,12 +4,23 @@ import { createServer, request } from 'node:http';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { criarServidor } from '../lib/servidor.js';
 import { gerarPdf } from './ficha.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'argos-srv-'));
 const servers = [];
-let pc, cel, chave, app;
+let pc, cel, token, app;
+let cookie = '';
+// Site e aplicativo usam o mesmo endereço. O site entra com a sessão de um operador;
+// o aplicativo, com o token do aparelho.
+const fetch = (url, opcoes = {}) =>
+  globalThis.fetch(
+    url,
+    String(url).startsWith(pc) && !String(url).includes('/api/celular/')
+      ? { ...opcoes, headers: { cookie, ...opcoes.headers } }
+      : opcoes,
+  );
 
 const ouvir = (handler) =>
   new Promise((ok) => {
@@ -23,7 +34,10 @@ const json = (url, corpo, extra = {}) =>
     body: JSON.stringify(corpo),
   });
 const doCel = (caminho, opcoes = {}) =>
-  fetch(`${cel}${caminho}`, { ...opcoes, headers: { authorization: `Bearer ${chave}`, ...opcoes.headers } });
+  fetch(`${cel}/api/celular${caminho}`, {
+    ...opcoes,
+    headers: { authorization: `Bearer ${token}`, ...opcoes.headers },
+  });
 const enviarPdf = (tipo, itens) =>
   gerarPdf(itens).then((corpo) =>
     fetch(`${pc}/api/base/previa?tipo=${tipo}`, {
@@ -36,10 +50,25 @@ const A = { codigo: 1, placa: 101 };
 const B = { codigo: 2, placa: 102 };
 
 before(async () => {
-  app = criarServidor({ dataDir: dir, urlsCelular: () => ['http://192.168.0.10:3444'] });
-  chave = app.chave;
-  pc = await ouvir(app.pc);
-  cel = await ouvir(app.celular);
+  app = criarServidor({ dataDir: dir, chaveMestra: randomBytes(32), urlPublica: 'https://argos.exemplo.gov.br' });
+  pc = cel = await ouvir(app.tratar);
+  await app.contas.criar({
+    nome: 'Operadora de Teste',
+    login: 'operadora',
+    perfil: 'operador',
+    senha: 'senha-forte-123',
+    trocarSenha: false,
+  });
+  const res = await json(`${pc}/api/sessao/entrar`, { login: 'operadora', senha: 'senha-forte-123' });
+  assert.equal(res.status, 200);
+  cookie = res.headers.get('set-cookie').split(';')[0];
+  const cel1 = await json(`${cel}/api/celular/entrar`, {
+    login: 'operadora',
+    senha: 'senha-forte-123',
+    aparelho: 'Celular de teste',
+  });
+  token = (await cel1.json()).token;
+  assert.ok(token);
 });
 after(() => {
   servers.forEach((s) => s.close());
@@ -68,17 +97,22 @@ test('PDF inválido é recusado com mensagem e a base fica intacta', async () =>
   assert.equal((await (await fetch(`${pc}/api/painel`)).json()).base.total, 2);
 });
 
-test('o celular precisa da chave e só recebe quando há inventário aberto', async () => {
-  assert.equal((await fetch(`${cel}/api/sincronizar`)).status, 401);
-  assert.equal((await fetch(`${cel}/api/sincronizar`, { headers: { authorization: 'Bearer errada' } })).status, 401);
-  assert.equal((await doCel('/api/sincronizar')).status, 409);
+test('o celular precisa do token e só recebe quando há inventário aberto', async () => {
+  assert.equal((await fetch(`${cel}/api/celular/sincronizar`)).status, 401);
+  assert.equal(
+    (await fetch(`${cel}/api/celular/sincronizar`, { headers: { authorization: 'Bearer errada' } })).status,
+    401,
+  );
+  assert.equal((await doCel('/sincronizar')).status, 409);
+  const antigo = await fetch(`${cel}/api/sincronizar`);
+  assert.equal(antigo.status, 410, 'aplicativo antigo é avisado para atualizar');
 });
 
 test('ciclo completo: inventário, sincronizar, enviar duas vezes, concluir e relatórios', async () => {
   const { id } = await (await json(`${pc}/api/inventarios`, { nome: 'Inventário 2027' })).json();
   assert.equal((await json(`${pc}/api/inventarios`, { nome: 'Outro' })).status, 400, 'só um inventário aberto');
 
-  const sync = await (await doCel('/api/sincronizar')).json();
+  const sync = await (await doCel('/sincronizar')).json();
   assert.equal(sync.inventario.id, id);
   assert.equal(sync.bens.length, 2);
 
@@ -107,7 +141,7 @@ test('ciclo completo: inventário, sincronizar, enviar duas vezes, concluir e re
   const corpo = { inventario: id, registros, fotos: { 'C|tel1|900': Buffer.from('jpeg').toString('base64') } };
   assert.equal(
     (
-      await doCel('/api/enviar', {
+      await doCel('/enviar', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(corpo),
@@ -115,13 +149,13 @@ test('ciclo completo: inventário, sincronizar, enviar duas vezes, concluir e re
     ).status,
     200,
   );
-  await doCel('/api/enviar', {
+  await doCel('/enviar', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(corpo),
   });
 
-  assert.equal(Object.keys((await (await doCel('/api/sincronizar')).json()).registros).length, 2);
+  assert.equal(Object.keys((await (await doCel('/sincronizar')).json()).registros).length, 2);
   await json(`${pc}/api/unidades`, { inventario: id, unidade: '01.03.001', situacao: 'concluida' });
   const painel = await (await fetch(`${pc}/api/painel`)).json();
   const unidade = painel.unidades.find((u) => u.codigo === '01.03.001');
@@ -138,7 +172,19 @@ test('ciclo completo: inventário, sincronizar, enviar duas vezes, concluir e re
       .toString(),
     'PK',
   );
-  for (const caminho of [`roteiro.pdf`, `unidade/01.03.001.pdf`]) {
+  // Lançamentos: marca um item do roteiro como lançado no sistema patrimonial.
+  const lancUrl = `${pc}/api/inventarios/${id}/lancamentos`;
+  const lanc = await (await fetch(lancUrl)).json();
+  assert.ok(lanc.total > 0 && lanc.lancados === 0);
+  const chave = lanc.itens[0].chave;
+  const salvo = await (await json(lancUrl, { marcar: [chave] })).json();
+  assert.equal(salvo.lancados, 1);
+  assert.ok(salvo.itens.find((i) => i.chave === chave).lancado.quem);
+  assert.equal((await json(lancUrl, { marcar: ['T|nao-existe|0'] })).status, 409);
+  assert.equal((await (await json(lancUrl, { desmarcar: [chave] })).json()).lancados, 0);
+  await json(lancUrl, { marcar: [chave] });
+
+  for (const caminho of [`relatorio.pdf`, `roteiro.pdf`, `unidade/01.03.001.pdf`]) {
     const pdf = Buffer.from(await (await fetch(`${pc}/api/inventarios/${id}/${caminho}`)).arrayBuffer());
     assert.equal(pdf.subarray(0, 4).toString(), '%PDF', caminho);
   }
@@ -160,13 +206,14 @@ test('arquivo reserva: o computador aceita o envio feito por arquivo', async () 
   assert.equal((await json(`${pc}/api/importar-arquivo`, { inventario: 'inexistente', registros })).status, 404);
 });
 
-test('pareamento devolve QR com endereço e chave; formato inválido é recusado', async () => {
+test('pareamento só mostra o endereço público (sem chave); formato inválido é recusado', async () => {
   const p = await (await fetch(`${pc}/api/pareamento`)).json();
-  assert.equal(p.chave, chave);
-  assert.match(p.links[0].qr, /^data:image\/png/);
+  assert.equal(p.url, 'https://argos.exemplo.gov.br');
+  assert.match(p.qr, /^data:image\/png/);
+  assert.equal(p.chave, undefined);
   assert.equal(
     (
-      await doCel('/api/enviar', {
+      await doCel('/enviar', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ registros: { a: null } }),
@@ -176,9 +223,12 @@ test('pareamento devolve QR com endereço e chave; formato inválido é recusado
   );
 });
 
-test('segurança: celular não alcança funções do computador; computador recusa outros hosts', async () => {
-  assert.equal((await doCel('/api/painel')).status, 404);
-  assert.equal((await doCel('/api/base/previa', { method: 'POST' })).status, 404);
+test('segurança: token do celular não abre o site; Host desconhecido é recusado', async () => {
+  const comToken = (caminho, opcoes = {}) =>
+    globalThis.fetch(`${pc}${caminho}`, { ...opcoes, headers: { authorization: `Bearer ${token}` } });
+  assert.equal((await comToken('/api/painel')).status, 401);
+  assert.equal((await comToken('/api/base/previa', { method: 'POST' })).status, 401);
+  assert.equal((await doCel('/painel')).status, 404);
   const status = await new Promise((ok) =>
     request(`${pc}/api/painel`, { headers: { host: 'malicioso.com' } }, (r) => {
       r.resume();

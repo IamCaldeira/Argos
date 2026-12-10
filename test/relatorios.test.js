@@ -80,7 +80,14 @@ test('roteiro separa por ação e tem coluna "Lançado"', () => {
 test('gera o roteiro em Excel e PDF', async () => {
   assert.equal((await roteiroXlsx(apuracao)).subarray(0, 2).toString(), 'PK');
   const pdf = await texto(await roteiroPdf(apuracao, 'Inventário 2027'));
-  for (const trecho of ['ARGOS', 'Inventário 2027', 'Transferências', 'CADEIRA 3', '=VENTILADOR'])
+  for (const trecho of [
+    'Argos',
+    'Prefeitura Municipal de Caldeira de Minas',
+    'Inventário 2027',
+    'Transferências',
+    'CADEIRA 3',
+    '=VENTILADOR',
+  ])
     assert.ok(pdf.includes(trecho), trecho);
 });
 

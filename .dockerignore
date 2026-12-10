@@ -1,0 +1,19 @@
+# Nada de dados reais, segredos ou o aplicativo Android dentro da imagem.
+.git
+node_modules
+dados
+arquivos-teste
+entregas
+exemplo
+docs
+app
+test
+versao-teste-web
+marca/rascunhos
+*.pdf
+*.db
+*.db-*
+.env
+.env.*
+deploy/ssh
+*.log

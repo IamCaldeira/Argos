@@ -1225,3 +1225,525 @@ td .codigo {
   border-right: 0;
   padding-right: 0;
 }
+
+/* ---------- Usuário no topo ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.usuario-topo {
+  position: relative;
+}
+.botao-usuario {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 0;
+  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  text-align: left;
+}
+.botao-usuario:hover {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  box-shadow: none;
+}
+.botao-usuario > i {
+  font-size: 0.7rem;
+  color: #bfd0ea;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--destaque);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex: none;
+}
+.quem {
+  display: grid;
+  line-height: 1.15;
+  max-width: 180px;
+}
+.quem strong,
+.quem small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quem strong {
+  font-size: 0.82rem;
+}
+.quem small {
+  font-size: 0.7rem;
+  color: #bfd0ea;
+}
+.menu-usuario {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 70;
+  display: grid;
+  min-width: 210px;
+  padding: 0.35rem;
+  background: #fff;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+.menu-usuario[hidden] {
+  display: none;
+}
+.menu-usuario a[hidden] {
+  display: none;
+}
+.menu-usuario a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.menu-usuario a,
+.menu-usuario button {
+  justify-content: flex-start;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font-weight: 500;
+}
+.menu-usuario a:hover,
+.menu-usuario a:focus-visible,
+.menu-usuario button:hover,
+.menu-usuario button:focus-visible {
+  background: var(--suave);
+  color: var(--primaria);
+  box-shadow: none;
+}
+@media (max-width: 1023px) {
+  .quem,
+  .botao-usuario > i {
+    display: none;
+  }
+  .botao-usuario {
+    padding: 0.2rem;
+  }
+}
+
+/* ---------- Usuários ---------- */
+.cabecalho > button {
+  flex: none;
+}
+tr.inativo td {
+  color: var(--texto-suave);
+}
+.perfis {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 2.5rem;
+  font-size: 0.88rem;
+}
+.dialogo {
+  width: min(460px, calc(100vw - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgb(15 23 42 / 0.3);
+}
+.dialogo::backdrop {
+  background: rgb(8 32 69 / 0.55);
+}
+.dialogo form {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.5rem;
+}
+.dialogo h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.dialogo p {
+  margin: 0;
+}
+.dialogo input,
+.dialogo select {
+  width: 100%;
+}
+.botoes-dialogo {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.senha-provisoria code {
+  display: block;
+  padding: 0.9rem;
+  border-radius: 10px;
+  background: var(--suave);
+  color: var(--marca);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  user-select: all;
+}
+
+/* ---------- Tela de login ---------- */
+.tela-entrar {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem 1rem;
+  background:
+    radial-gradient(circle at 20% 0%, rgb(254 114 6 / 0.18), transparent 40%),
+    linear-gradient(160deg, var(--marca) 0%, #0f2f66 100%);
+}
+.tela-entrar main.caixa-entrar {
+  padding: 0;
+  transition: none;
+}
+.caixa-entrar {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 1.25rem;
+}
+.cabeca-entrar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+}
+.cabeca-entrar > img:first-child {
+  width: 52px;
+  height: 52px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #fff;
+}
+.cabeca-entrar div {
+  display: grid;
+  flex: 1;
+  line-height: 1.1;
+}
+.cabeca-entrar strong {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.cabeca-entrar small {
+  color: #bfd0ea;
+  font-size: 0.8rem;
+}
+.form-entrar {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.75rem;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
+}
+.form-entrar[hidden] {
+  display: none;
+}
+.form-entrar h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.form-entrar .descricao {
+  margin: -0.4rem 0 0.2rem;
+}
+.form-entrar input {
+  width: 100%;
+}
+.form-entrar button[type='submit'] {
+  justify-content: center;
+  min-height: 46px;
+  margin-top: 0.25rem;
+}
+.regra-senha,
+.dica-entrar {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+.erro-entrar {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: var(--vermelho-fundo);
+  color: var(--vermelho);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.erro-entrar[hidden] {
+  display: none;
+}
+.link-sair {
+  justify-self: center;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: var(--texto-suave);
+  text-decoration: underline;
+}
+.rodape-entrar {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #bfd0ea;
+}
+
+/* ---------- Celulares conectados ---------- */
+.aparelhos {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+}
+.aparelhos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 1.25rem;
+  border-top: 1px solid var(--borda);
+}
+.aparelhos li:first-child {
+  border-top: 0;
+}
+.aparelhos li.muted {
+  display: block;
+}
+.aparelhos div {
+  display: grid;
+  min-width: 0;
+}
+.aparelhos strong {
+  font-size: 0.9rem;
+}
+.aparelhos span {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+.endereco-argos {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.5rem 0 0;
+  text-align: center;
+}
+.endereco-argos span {
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+}
+.endereco-argos strong {
+  font-size: 0.9rem;
+  word-break: break-all;
+}
+
+/* ---------- Verificação em duas etapas ---------- */
+.passos-2fa {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+}
+.qr-2fa {
+  justify-self: center;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+.segredo-2fa {
+  font-size: 0.85rem;
+}
+.segredo-2fa summary {
+  cursor: pointer;
+  color: var(--primaria);
+}
+.segredo-2fa code {
+  display: block;
+  margin-top: 0.4rem;
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: var(--suave);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+}
+.codigos-recuperacao {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.codigos-recuperacao li {
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: var(--suave);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--marca);
+}
+.form-entrar .marcar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.form-entrar input[type='checkbox'] {
+  width: auto;
+}
+.form-entrar .campo small {
+  margin-top: 0.3rem;
+}
+
+/* ---------- Lançamentos no sistema patrimonial ---------- */
+.campo-inventario {
+  min-width: 260px;
+}
+.progresso-lanc {
+  padding: 1.1rem 1.3rem;
+}
+.abas-lanc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.aba-lanc {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 99px;
+  border: 1px solid var(--borda);
+  background: #fff;
+  gap: 0.5rem;
+}
+.aba-lanc[aria-selected='true'] {
+  background: var(--marca);
+  border-color: var(--marca);
+  color: #fff;
+}
+.aba-lanc small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 99px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.aba-lanc small.faltam {
+  background: var(--amarelo-fundo);
+  color: #92400e;
+}
+.aba-lanc small.pronto {
+  background: var(--verde-fundo);
+  color: #065f46;
+}
+.segmentado {
+  display: inline-flex;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.segmentado button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 0;
+  padding: 0.35rem 0.9rem;
+  background: #fff;
+}
+.segmentado button + button {
+  border-left: 1px solid var(--borda);
+}
+.segmentado button[aria-pressed='true'] {
+  background: var(--suave);
+  color: var(--primaria);
+}
+.acao-lanc {
+  margin: 0;
+  padding: 0.6rem 1.25rem;
+  background: var(--fundo);
+  border-top: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+  font-size: 0.88rem;
+  color: #334155;
+}
+.tabela-lanc tbody tr {
+  cursor: pointer;
+}
+.tabela-lanc tbody tr:hover {
+  background: #f8fafc;
+}
+.tabela-lanc tbody tr.marcada {
+  background: #f0fdf4;
+}
+.tabela-lanc tbody tr.alterada td:first-child {
+  box-shadow: inset 4px 0 0 var(--destaque);
+}
+.tabela-lanc .col-marcar {
+  width: 44px;
+  text-align: center;
+}
+.tabela-lanc input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--verde);
+}
+.tabela-lanc .col-placa {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tabela-lanc .col-descricao small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+.vazio-tabela {
+  text-align: center;
+  color: var(--texto-suave);
+  padding: 2rem 1rem !important;
+}
+.barra-salvar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem 0.75rem 1.25rem;
+  border-radius: 14px;
+  background: var(--marca);
+  color: #fff;
+  box-shadow: 0 10px 30px rgb(8 32 69 / 0.3);
+}
+.barra-salvar > span {
+  margin-right: auto;
+}
+.barra-salvar .botao:not(.primario) {
+  background: transparent;
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.35);
+}
