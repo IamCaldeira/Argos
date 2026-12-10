@@ -102,3 +102,23 @@ test('lê o relatório real do Gabinete', { skip: !existsSync(real) }, async () 
   assert.equal(itens.length, 613);
   assert.equal(new Set(itens.map((i) => i.codigo)).size, 613);
 });
+
+test('bens sem placa não aparecem como placa repetida', () =>
+  comBase(async (db) => {
+    const plano = planejar(db.bens(), await ler([A, { codigo: 7, placa: '' }, { codigo: 8, placa: '' }]), 'mensal');
+    assert.deepEqual(plano.placasRepetidas, []);
+    assert.deepEqual(
+      (await ler([{ codigo: 7, placa: '' }])).map((b) => b.placa),
+      [''],
+    );
+  }));
+
+test('a leitura do relatório informa o progresso e não trava o servidor', async () => {
+  const pdf = await gerarPdf(Array.from({ length: 30 }, (_, i) => ({ codigo: i + 1, placa: 500 + i })));
+  const paginas = [];
+  let atendeu = false;
+  setTimeout(() => (atendeu = true), 0);
+  await lerRelatorio(pdf, (pagina, total) => paginas.push([pagina, total]));
+  assert.ok(atendeu, 'um timer precisa rodar durante a leitura');
+  assert.deepEqual(paginas.at(-1), [31, 31]);
+});

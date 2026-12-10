@@ -14,84 +14,124 @@
       <img src="abertura.svg" alt="" />
     </div>
 
-    <!-- Início -->
-    <main id="telaInicio">
-      <header class="marca">
-        <img src="icone.svg" alt="" width="48" height="48" />
-        <div>
-          <h1>ARGOS</h1>
-          <p>Cem olhos, sem perdas</p>
+    <!-- Menu lateral. Um módulo novo é uma linha em MODULOS, no app.js -->
+    <div id="gaveta" class="gaveta" hidden>
+      <button id="fundoGaveta" class="gaveta-fundo" type="button" aria-label="Fechar o menu"></button>
+      <nav class="gaveta-painel" aria-label="Menu">
+        <div class="gaveta-topo">
+          <div class="gaveta-marca">
+            <span class="marca-icone"><img src="icone.svg" alt="" width="34" height="34" /></span>
+            <div><strong>ARGOS</strong><small>Cem olhos, sem perdas</small></div>
+          </div>
+          <p id="gavetaInventario">Nenhuma vistoria baixada</p>
+          <p id="gavetaDupla" class="suave"></p>
         </div>
+        <div class="gaveta-faixa"></div>
+        <div class="gaveta-lista" id="gavetaLista"></div>
+        <div class="gaveta-rodape">
+          <img src="brasao.png" alt="Brasão do Município de Caldeira de Minas" width="34" height="35" />
+          <span><strong>Prefeitura Municipal de Caldeira de Minas</strong>Argos · versão 0.2</span>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Início -->
+    <div id="telaInicio" class="tela">
+      <header class="barra">
+        <button id="btnMenu" class="barra-btn" type="button" aria-label="Abrir o menu" aria-controls="gaveta">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+        <div class="barra-titulo">
+          <strong>Vistoria patrimonial</strong>
+          <span id="barraInventario">Argos</span>
+        </div>
+        <span class="marca-icone pequeno"><img src="icone.svg" alt="" width="26" height="26" /></span>
       </header>
 
-      <section class="bloco" id="estado"></section>
-      <div class="grade">
-        <button id="btnSincronizar" class="primario" type="button">
-          <i class="fa-solid fa-qrcode" aria-hidden="true"></i> Sincronizar<small>ler o QR code do computador</small>
-        </button>
-        <button id="btnEnviar" type="button">
-          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Enviar ao computador<small
-            id="pendentesEnvio"
-          ></small>
-        </button>
-      </div>
-      <p class="erro" id="erroInicio" role="alert"></p>
-
-      <section class="bloco">
-        <label>Nomes da dupla <input id="dupla" autocomplete="off" placeholder="Ex.: Ana e Bia" /></label>
-        <details>
-          <summary>Placas novas que levei (opcional)</summary>
-          <div class="dupla-campos">
-            <label>De <input id="faixaDe" inputmode="numeric" autocomplete="off" /></label>
-            <label>até <input id="faixaAte" inputmode="numeric" autocomplete="off" /></label>
-          </div>
-        </details>
-        <details>
-          <summary>Sem Wi-Fi? Usar arquivo</summary>
-          <div class="grade">
-            <label class="botao"
-              ><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Carregar base<input
-                type="file"
-                id="arquivoBase"
-                accept=".json,application/json"
-                hidden
-            /></label>
-            <button id="btnArquivo" type="button">
-              <i class="fa-solid fa-file-export" aria-hidden="true"></i> Salvar arquivo para o computador
-            </button>
-          </div>
-          <button id="btnManual" type="button" class="link">
-            <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Digitar endereço e chave do computador
+      <main class="conteudo">
+        <section class="cartao" id="estado"></section>
+        <div class="grade">
+          <button id="btnSincronizar" class="acao primario" type="button">
+            <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+            <span><strong>Sincronizar</strong><small>ler o QR code do computador</small></span>
           </button>
-        </details>
-      </section>
+          <button id="btnEnviar" class="acao" type="button">
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+            <span><strong>Enviar ao computador</strong><small id="pendentesEnvio"></small></span>
+          </button>
+        </div>
+        <div class="carregando" id="carregando" role="status" hidden>
+          <span class="giro" aria-hidden="true"></span><span id="carregandoTexto">Baixando a base…</span>
+        </div>
+        <p class="erro" id="erroInicio" role="alert"></p>
 
-      <section class="bloco">
-        <h2>Unidades</h2>
-        <input type="search" id="buscaUnidade" placeholder="Buscar unidade" aria-label="Buscar unidade" />
-        <ul id="unidades" class="lista"></ul>
-      </section>
-    </main>
+        <section class="cartao">
+          <label class="campo"
+            ><span>Nomes da dupla</span> <input id="dupla" autocomplete="off" placeholder="Ex.: Ana e Bia"
+          /></label>
+          <details>
+            <summary><i class="fa-solid fa-tags" aria-hidden="true"></i> Placas novas que levei (opcional)</summary>
+            <div class="dupla-campos">
+              <label class="campo"><span>De</span> <input id="faixaDe" inputmode="numeric" autocomplete="off" /></label>
+              <label class="campo"
+                ><span>até</span> <input id="faixaAte" inputmode="numeric" autocomplete="off"
+              /></label>
+            </div>
+          </details>
+          <details id="semWifi">
+            <summary><i class="fa-solid fa-wifi" aria-hidden="true"></i> Sem Wi-Fi? Usar arquivo</summary>
+            <div class="grade">
+              <label class="botao"
+                ><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Carregar base<input
+                  type="file"
+                  id="arquivoBase"
+                  accept=".json,application/json"
+                  hidden
+              /></label>
+              <button id="btnArquivo" type="button">
+                <i class="fa-solid fa-file-export" aria-hidden="true"></i> Salvar arquivo
+              </button>
+            </div>
+            <button id="btnManual" type="button" class="link">
+              <i class="fa-solid fa-keyboard" aria-hidden="true"></i> Digitar endereço e chave do computador
+            </button>
+          </details>
+        </section>
+
+        <section class="cartao">
+          <div class="cartao-cabeca">
+            <h2>Unidades</h2>
+            <span class="suave" id="contaUnidades"></span>
+          </div>
+          <label class="busca"
+            ><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="search" id="buscaUnidade" placeholder="Buscar unidade" aria-label="Buscar unidade"
+          /></label>
+          <ul id="unidades" class="lista"></ul>
+        </section>
+      </main>
+    </div>
 
     <!-- Vistoria -->
-    <main id="telaVistoria" hidden>
-      <header class="topo">
-        <button id="btnVoltar" type="button" aria-label="Voltar">
+    <div id="telaVistoria" class="tela" hidden>
+      <header class="barra">
+        <button id="btnVoltar" class="barra-btn" type="button" aria-label="Voltar">
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
         </button>
-        <div class="titulo"><strong id="nomeUnidade"></strong><span id="progresso"></span></div>
-        <button id="btnConcluir" type="button">
+        <div class="barra-titulo"><strong id="nomeUnidade"></strong><span id="progresso"></span></div>
+        <button id="btnConcluir" class="barra-acao" type="button">
           <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Concluir
         </button>
       </header>
+      <div class="progresso-unidade"><span id="barraUnidade"></span></div>
       <div class="janela" id="janela">
         <video id="video" playsinline muted></video>
         <div class="mira"></div>
         <button id="btnCamera" type="button" class="primario centro" hidden>
           <i class="fa-solid fa-camera" aria-hidden="true"></i> Ligar câmera
         </button>
-        <button id="btnLanterna" type="button" class="canto" hidden>
-          <i class="fa-solid fa-bolt" aria-hidden="true"></i> Lanterna
+        <button id="btnLanterna" type="button" class="canto" hidden aria-label="Lanterna">
+          <i class="fa-solid fa-bolt" aria-hidden="true"></i>
         </button>
         <div class="captura" id="captura" hidden>
           <span>Aponte para a placa nova</span
@@ -114,8 +154,10 @@
             <i class="fa-solid fa-plus" aria-hidden="true"></i> Cadastrar item
           </button>
         </div>
-        <label class="sala">Sala / ambiente <input id="sala" autocomplete="off" placeholder="Opcional" /></label>
-        <nav id="abas">
+        <label class="campo sala"
+          ><span>Sala / ambiente</span> <input id="sala" autocomplete="off" placeholder="Opcional"
+        /></label>
+        <nav id="abas" class="abas">
           <button type="button" data-aba="pendentes">
             <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Pendentes</button
           ><button type="button" data-aba="lidos"><i class="fa-solid fa-check" aria-hidden="true"></i> Lidos</button
@@ -123,24 +165,37 @@
             <i class="fa-solid fa-plus" aria-hidden="true"></i> Cadastrados
           </button>
         </nav>
-        <input type="search" id="busca" placeholder="Buscar por número ou descrição" aria-label="Buscar" />
+        <label class="busca"
+          ><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" id="busca" placeholder="Buscar por número ou descrição" aria-label="Buscar"
+        /></label>
         <ul id="lista" class="lista"></ul>
       </div>
-    </main>
+    </div>
 
-    <!-- Ler o QR code -->
+    <!-- Ler o QR code: no aparelho a câmera fica atrás da página, então só esta tela aparece -->
     <div id="telaQr" hidden>
-      <div class="topo">
-        <strong>Aponte para o QR code do computador</strong
-        ><button id="cancelaQr" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button>
+      <header class="barra">
+        <button id="cancelaQr" class="barra-btn" type="button" aria-label="Cancelar">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+        <div class="barra-titulo"><strong>Sincronizar</strong><span>Leia o QR code na tela do computador</span></div>
+      </header>
+      <div class="janela-qr">
+        <video id="videoQr" playsinline muted></video>
+        <div class="mira-qr" aria-hidden="true"><span></span></div>
       </div>
-      <div class="janela-qr"><video id="videoQr" playsinline muted></video></div>
+      <div class="rodape-qr">
+        <p>No computador, abra <b>Inventário e celular</b> e aponte a câmera para o código.</p>
+        <button id="cancelaQr2" type="button"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button>
+      </div>
     </div>
 
     <dialog id="dlgDigitar">
       <form method="dialog" id="formDigitar">
-        <label
-          >Número da placa
+        <h2>Digitar placa</h2>
+        <label class="campo"
+          ><span>Número da placa</span>
           <input id="numeroDigitado" inputmode="text" autocomplete="off" autocapitalize="characters" required
         /></label>
         <div class="grade">
@@ -165,11 +220,12 @@
 
     <dialog id="dlgManual">
       <form method="dialog" id="formManual">
-        <label
-          >Endereço do computador
+        <h2>Conectar ao computador</h2>
+        <label class="campo"
+          ><span>Endereço do computador</span>
           <input id="urlManual" placeholder="http://192.168.0.10:3444" autocomplete="off" inputmode="url"
         /></label>
-        <label>Chave <input id="chaveManual" autocomplete="off" /></label>
+        <label class="campo"><span>Chave</span> <input id="chaveManual" autocomplete="off" /></label>
         <div class="grade">
           <button type="button" data-fechar><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
           ><button class="primario">Sincronizar</button>
@@ -177,41 +233,52 @@
       </form>
     </dialog>
 
+    <dialog id="dlgModulo">
+      <form method="dialog">
+        <h2 id="moduloTitulo"></h2>
+        <p id="moduloTexto"></p>
+        <button class="primario">Entendi</button>
+      </form>
+    </dialog>
+
     <dialog id="dlgItem">
       <form id="formItem" novalidate>
+        <h2>Cadastrar item</h2>
         <fieldset>
           <legend>Tipo de cadastro</legend>
           <label><input type="radio" name="tipo" value="novo" checked /> Novo / achamento</label>
-          <label><input type="radio" name="tipo" value="substituido" /> Substituição de placa</label>
+          <label><input type="radio" name="tipo" value="substituido" /> Substituição de placa (ou bem sem placa)</label>
         </fieldset>
         <fieldset id="camposAntigo" hidden>
-          <legend>Bem que terá a placa substituída</legend>
+          <legend>Bem que vai receber a placa nova</legend>
           <input
             type="search"
             id="buscaAntigo"
-            placeholder="Buscar por número ou descrição"
+            placeholder="Buscar por número, código ou descrição"
             aria-label="Buscar bem antigo"
           />
           <label class="linha"><input type="checkbox" id="antigoTodos" /> Buscar na prefeitura toda</label>
           <select name="codigoAntigo" aria-label="Bem antigo"></select>
         </fieldset>
-        <label>Número da placa nova * <input name="placa" autocomplete="off" autocapitalize="characters" /></label>
+        <label class="campo"
+          ><span>Número da placa nova *</span> <input name="placa" autocomplete="off" autocapitalize="characters"
+        /></label>
         <button type="button" id="lerPlaca">
           <i class="fa-solid fa-barcode" aria-hidden="true"></i> Ler placa com a câmera
         </button>
-        <label>Descrição * <textarea name="descricao" rows="2"></textarea></label>
-        <label
-          >Estado de conservação
+        <label class="campo"><span>Descrição *</span> <textarea name="descricao" rows="2"></textarea></label>
+        <label class="campo"
+          ><span>Estado de conservação</span>
           <select name="estado"></select
         ></label>
-        <label
-          >Classificação
+        <label class="campo"
+          ><span>Classificação</span>
           <input name="classificacao" list="listaClassificacao" autocomplete="off" placeholder="Opcional"
         /></label>
         <datalist id="listaClassificacao"></datalist>
-        <label>Nº da NF <input name="nf" autocomplete="off" /></label>
-        <label>Fornecedor <input name="fornecedor" autocomplete="off" /></label>
-        <label>Observações <textarea name="observacoes" rows="2"></textarea></label>
+        <label class="campo"><span>Nº da NF</span> <input name="nf" autocomplete="off" /></label>
+        <label class="campo"><span>Fornecedor</span> <input name="fornecedor" autocomplete="off" /></label>
+        <label class="campo"><span>Observações</span> <textarea name="observacoes" rows="2"></textarea></label>
         <label class="botao"
           ><i class="fa-solid fa-camera" aria-hidden="true"></i> Foto do item<input
             type="file"

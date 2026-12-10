@@ -165,3 +165,17 @@ test('compara dois inventários', () => {
   assert.deepEqual(dif.recuperados, ['2']);
   assert.deepEqual(dif.sumiram, ['1']);
 });
+
+test('bem sem placa não entra no índice por placa nem confere com leitura vazia', () => {
+  const indice = indexar([...BENS, bem('8', '', SALA), bem('9', '', GAB)]);
+  assert.equal(indice.porPlaca.has(''), false);
+  assert.equal(indice.porCodigo.get('8').placa, '');
+});
+
+test('placa repetida na base vira conflito e a leitura vale para os dois bens', () => {
+  const bens = [...BENS, bem('7', '101', SALA)];
+  const ap = apurar(bens, { l: leitura('101', SALA.codigo) });
+  assert.ok(ap.conflitos.some((c) => c.aviso.includes('101') && c.aviso.includes('mais de um bem') && c.oQueFazer));
+  assert.equal(ap.situacoes['1'].situacao, 'conferido');
+  assert.equal(ap.situacoes['7'].situacao, 'conferido');
+});

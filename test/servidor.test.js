@@ -194,5 +194,56 @@ test('página de placas de teste usa os bens reais da base', async () => {
   const html = await res.text();
   assert.match(html, /<svg/);
   assert.match(html, /CADEIRA|MESA/);
-  assert.match(html, /Placa nova em branco/);
+  assert.match(html, /Placas novas em branco/);
+});
+
+// Vários PDFs de uma vez: cada arquivo entra no mesmo lote, e a prévia vale para todos juntos.
+const enviarAoLote = (tipo, itens, nome, lote = '') =>
+  gerarPdf(itens).then((corpo) =>
+    fetch(`${pc}/api/base/previa?tipo=${tipo}${lote ? `&lote=${lote}` : ''}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/pdf', 'x-arquivo': encodeURIComponent(nome) },
+      body: corpo,
+    }).then((r) => r.json()),
+  );
+const X = { codigo: 701, placa: 7001, local: '70.01.001', nomeLocal: 'Sec 70' };
+const Y = { codigo: 711, placa: 7101, local: '71.01.001', nomeLocal: 'Sec 71' };
+const Z = { codigo: 712, placa: 7102, local: '71.01.001', nomeLocal: 'Sec 71' };
+
+test('vários arquivos num lote: uma prévia só, e o completo dá baixa nas secretarias de todos', async () => {
+  const um = await enviarAoLote('completo', [X], 'SEC 70.pdf');
+  const dois = await enviarAoLote('completo', [Y], 'SEC 71.pdf', um.token);
+  assert.equal(dois.token, um.token, 'o segundo arquivo entra no mesmo lote');
+  assert.deepEqual(
+    dois.arquivos.map((a) => [a.nome, a.total]),
+    [
+      ['SEC 70.pdf', 1],
+      ['SEC 71.pdf', 1],
+    ],
+  );
+  assert.equal(dois.plano.novos, 2);
+  assert.equal((await json(`${pc}/api/base/aplicar`, { token: dois.token })).status, 200);
+
+  // Agora o 71 vem com Z no lugar de Y: Y sai porque a secretaria 71 está no lote, mesmo vindo no 2º arquivo.
+  const a = await enviarAoLote('completo', [X], 'SEC 70.pdf');
+  const b = await enviarAoLote('completo', [Z], 'SEC 71.pdf', a.token);
+  assert.equal(b.plano.baixas, 1);
+  assert.equal(b.plano.exemploBaixas[0].codigo, '711');
+  assert.equal(b.plano.baixas, 1, 'nenhuma baixa fora das secretarias 70 e 71');
+});
+
+test('lote: o mesmo bem em dois arquivos é avisado e conta uma vez; lote desconhecido é recusado', async () => {
+  const a = await enviarAoLote('mensal', [X], 'um.pdf');
+  const b = await enviarAoLote('mensal', [X, Z], 'dois.pdf', a.token);
+  assert.equal(b.plano.total, 2);
+  assert.deepEqual(b.repetidos, ['701']);
+  const res = await gerarPdf([X]).then((corpo) =>
+    fetch(`${pc}/api/base/previa?tipo=mensal&lote=naoexiste`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/pdf' },
+      body: corpo,
+    }),
+  );
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /expirou/);
 });

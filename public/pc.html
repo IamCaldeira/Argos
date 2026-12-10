@@ -10,147 +10,370 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body class="pc">
-    <header>
-      <img src="/icone.svg" alt="" width="56" height="56" />
-      <div>
-        <h1>ARGOS</h1>
-        <p>Cem olhos, sem perdas · Prefeitura de Caldeira de Minas</p>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+    <!-- Barra do topo -->
+    <header class="topbar">
+      <div class="topbar-esq">
+        <button
+          id="alternarMenu"
+          class="icone-btn"
+          type="button"
+          aria-label="Abrir ou fechar o menu"
+          aria-expanded="true"
+          aria-controls="lateral"
+        >
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+        <a class="marca" href="#/">
+          <span class="marca-icone"><img src="/icone.svg" alt="" width="30" height="30" /></span>
+          <span class="marca-nome"><strong>ARGOS</strong><small>Cem olhos, sem perdas</small></span>
+        </a>
+      </div>
+      <div class="topbar-dir">
+        <span class="orgao"
+          ><img src="/brasao.png" alt="Brasão do Município de Caldeira de Minas" width="40" height="41" /> Prefeitura Municipal
+          de Caldeira de Minas</span
+        >
+        <span id="chipInventario" class="chip-topo" hidden></span>
       </div>
     </header>
-    <main>
-      <section class="warning" id="pending" role="alert" hidden>
-        <h2><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Pendências para verificar</h2>
-        <ul id="pendingList"></ul>
-      </section>
 
-      <section class="panel">
-        <h2>1. Base de bens da prefeitura</h2>
-        <div class="totals" id="baseTotals"></div>
-        <p class="muted" id="lastUpload"></p>
-        <div class="row">
-          <label
-            >Tipo de envio
-            <select id="uploadType">
-              <option value="mensal">Mensal: só aquisições do mês (acrescenta e atualiza)</option>
-              <option value="completo">Completo: base inteira (também dá baixa)</option>
-            </select>
-          </label>
-          <input type="file" id="pdf" accept="application/pdf,.pdf" aria-label="Relatório em PDF" />
+    <!-- Menu lateral: um módulo novo é uma linha em MODULOS, no pc.js -->
+    <aside id="lateral" class="lateral" aria-label="Menu principal">
+      <nav id="menu"></nav>
+      <p class="lateral-rodape">Argos · Departamento de Patrimônio</p>
+    </aside>
+    <button id="fundoMenu" class="fundo-menu" type="button" aria-label="Fechar o menu" hidden></button>
+
+    <main id="conteudo" tabindex="-1">
+      <!-- Painel -->
+      <section class="pagina" data-pagina="inicio">
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Painel</h1>
+            <p class="descricao" id="resumoInicio">Visão geral da base de bens e do inventário em andamento.</p>
+          </div>
         </div>
-        <p class="muted">
-          Relatório "Itens por Placa - Completa - Patrimonial" do sistema patrimonial. ·
-          <a href="/placas" target="_blank">Placas de teste para a câmera</a>
-        </p>
-        <p class="error" id="uploadError" role="alert"></p>
-        <div id="preview" class="preview" hidden></div>
+
+        <section class="aviso-pendencias" id="pending" role="alert" hidden>
+          <h2><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Pendências para verificar</h2>
+          <ul id="pendingList"></ul>
+        </section>
+
+        <div class="kpis" id="kpis"></div>
+
+        <div class="duas-colunas">
+          <section class="card">
+            <div class="card-titulo">
+              <div>
+                <h2>Andamento do inventário</h2>
+                <p id="andamentoDetalhe">Nenhum inventário aberto.</p>
+              </div>
+            </div>
+            <div class="card-corpo" id="andamento"></div>
+          </section>
+          <section class="card">
+            <div class="card-titulo"><h2>Passo a passo</h2></div>
+            <ol class="passos" id="passos"></ol>
+          </section>
+        </div>
       </section>
 
-      <section class="panel">
-        <h2>2. Inventário</h2>
-        <div id="noInventory" hidden>
-          <div class="row">
-            <label>Nome <input id="inventoryName" placeholder="Ex.: Inventário 2027" autocomplete="off" /></label>
-            <button id="createInventory" class="primary" type="button">
+      <!-- Base de bens -->
+      <section class="pagina" data-pagina="base" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Base de bens</h1>
+            <p class="descricao">
+              Envie o relatório "Itens por Placa - Completa - Patrimonial" do sistema patrimonial, em PDF.
+            </p>
+          </div>
+        </div>
+        <div class="kpis" id="baseTotals"></div>
+        <section class="card">
+          <div class="card-titulo">
+            <div>
+              <h2>Enviar relatório</h2>
+              <p id="lastUpload"></p>
+            </div>
+          </div>
+          <div class="card-corpo grade-form">
+            <label class="campo"
+              ><span>Tipo de envio</span>
+              <select id="uploadType">
+                <option value="mensal">Mensal: só aquisições do mês (acrescenta e atualiza)</option>
+                <option value="completo">Completo: base de uma ou mais secretarias (também dá baixa)</option>
+              </select>
+            </label>
+            <div class="soltar" id="soltarPdf">
+              <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+              <span>
+                <strong id="nomePdf">Arraste os PDFs para cá</strong>
+                <small
+                  >um ou vários de uma vez (ex.: uma secretaria por arquivo) · relatórios grandes levam alguns
+                  minutos</small
+                >
+              </span>
+              <span class="botao secundario falso">Escolher arquivos</span>
+              <input type="file" id="pdf" multiple accept="application/pdf,.pdf" aria-label="Relatórios em PDF" />
+            </div>
+            <div class="progresso-leitura" id="uploadProgress" hidden>
+              <div class="barra"><span id="uploadBar"></span></div>
+              <p id="uploadStatus" role="status"></p>
+            </div>
+            <p class="erro" id="uploadError" role="alert"></p>
+            <div id="preview" class="previa" hidden></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-titulo"><h2>Histórico de envios</h2></div>
+          <div class="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Tipo</th>
+                  <th class="num">Bens no relatório</th>
+                  <th class="num">Novos</th>
+                  <th class="num">Atualizados</th>
+                  <th class="num">Baixas</th>
+                </tr>
+              </thead>
+              <tbody id="envios"></tbody>
+            </table>
+          </div>
+        </section>
+        <p class="muted">
+          <a href="/placas" target="_blank"
+            ><i class="fa-solid fa-barcode" aria-hidden="true"></i> Placas de teste para a câmera</a
+          >
+        </p>
+      </section>
+
+      <!-- Inventário e celular -->
+      <section class="pagina" data-pagina="inventario" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Inventário e celular</h1>
+            <p class="descricao">Crie o inventário e conecte os celulares das duplas.</p>
+          </div>
+        </div>
+        <section class="card" id="noInventory" hidden>
+          <div class="card-titulo"><h2>Novo inventário</h2></div>
+          <div class="card-corpo linha">
+            <label class="campo cresce"
+              ><span>Nome</span> <input id="inventoryName" placeholder="Ex.: Inventário 2027" autocomplete="off"
+            /></label>
+            <button id="createInventory" class="primario" type="button">
               <i class="fa-solid fa-circle-plus" aria-hidden="true"></i> Criar inventário
             </button>
           </div>
-        </div>
+        </section>
         <div id="withInventory" hidden>
-          <div class="row">
-            <strong id="inventoryTitle"></strong
-            ><button id="closeInventory" type="button">
-              <i class="fa-solid fa-lock" aria-hidden="true"></i> Encerrar inventário
+          <section class="card">
+            <div class="card-titulo">
+              <div>
+                <p class="sobretitulo">Inventário aberto</p>
+                <h2 id="inventoryTitle"></h2>
+              </div>
+              <button id="closeInventory" class="perigo" type="button">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i> Encerrar inventário
+              </button>
+            </div>
+          </section>
+          <section class="card">
+            <div class="card-titulo"><h2>Conectar o celular</h2></div>
+            <div class="card-corpo conectar">
+              <ol class="passos numerados">
+                <li>
+                  <strong>Mesma rede</strong
+                  ><span>Celular e computador na mesma rede Wi-Fi. Não precisa de internet.</span>
+                </li>
+                <li>
+                  <strong>Abra o Argos</strong><span>No celular, toque em <b>Sincronizar</b>.</span>
+                </li>
+                <li>
+                  <strong>Aponte para o código ao lado</strong><span>A base de bens é baixada para o celular.</span>
+                </li>
+              </ol>
+              <div class="qr">
+                <img id="qr" alt="QR code para parear o celular" width="240" height="240" />
+                <label id="addressLabel" class="campo"
+                  ><span>Endereço deste computador</span>
+                  <select id="address"></select
+                ></label>
+              </div>
+            </div>
+            <p class="card-rodape">
+              <i class="fa-solid fa-wifi" aria-hidden="true"></i> Sem Wi-Fi?
+              <a id="syncFile" href="/api/arquivo-sincronia">Baixe o arquivo de sincronia</a> e carregue no aplicativo.
+            </p>
+          </section>
+        </div>
+        <p class="erro" id="inventoryError" role="alert"></p>
+      </section>
+
+      <!-- Unidades -->
+      <section class="pagina" data-pagina="unidades" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Unidades</h1>
+            <p class="descricao">
+              Andamento de cada unidade no inventário aberto. Use
+              <i class="fa-solid fa-circle-check" aria-hidden="true"></i> para concluir a unidade e
+              <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> para o relatório com o termo de vistoria.
+            </p>
+          </div>
+        </div>
+        <div class="vazio" id="semInventarioUnidades" hidden>
+          <i class="fa-solid fa-building-circle-exclamation" aria-hidden="true"></i>
+          <h3>Nenhum inventário aberto</h3>
+          <p>Crie um inventário em <a href="#/inventario">Inventário e celular</a>.</p>
+        </div>
+        <div id="unitsPanel" hidden>
+          <div id="conflicts" class="conflitos" hidden></div>
+          <section class="card">
+            <div class="card-titulo filtros">
+              <label class="busca"
+                ><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="unitFilter" placeholder="Buscar unidade" aria-label="Buscar unidade"
+              /></label>
+              <label class="marcar"><input type="checkbox" id="onlyStarted" /> só as iniciadas</label>
+              <span class="muted" id="contagemUnidades"></span>
+            </div>
+            <div class="tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Unidade</th>
+                    <th>Situação</th>
+                    <th class="num">Bens</th>
+                    <th class="num">Conferidos</th>
+                    <th class="num">Pendentes</th>
+                    <th class="num">Não encontrados</th>
+                    <th class="num">De outra unidade</th>
+                    <th class="num">Novos</th>
+                    <th class="num">Substituídos</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="units"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Relatórios -->
+      <section class="pagina" data-pagina="relatorios" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Relatórios</h1>
+            <p class="descricao">O roteiro separa o que lançar no sistema patrimonial.</p>
+          </div>
+        </div>
+        <div class="vazio" id="semInventarioRelatorios" hidden>
+          <i class="fa-solid fa-file-circle-question" aria-hidden="true"></i>
+          <h3>Nenhum inventário aberto</h3>
+          <p>Os relatórios aparecem quando houver um inventário em andamento.</p>
+        </div>
+        <div id="reportsPanel" hidden>
+          <div class="kpis" id="routeTotals"></div>
+          <section class="card">
+            <div class="card-titulo"><h2>Roteiro de lançamento</h2></div>
+            <div class="card-corpo linha">
+              <a id="routeXlsx" class="botao primario"
+                ><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Baixar em Excel</a
+              >
+              <a id="routePdf" class="botao secundario"
+                ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Baixar em PDF</a
+              >
+            </div>
+            <p class="card-rodape">
+              Cada unidade tem seu relatório com o termo de vistoria na página
+              <a href="#/unidades">Unidades</a>.
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <!-- Comparar -->
+      <section class="pagina" data-pagina="comparar" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Comparar inventários</h1>
+            <p class="descricao">O que foi recuperado, o que sumiu e o que mudou de unidade entre dois inventários.</p>
+          </div>
+        </div>
+        <section class="card">
+          <div class="card-corpo linha">
+            <label class="campo cresce"
+              ><span>Anterior</span>
+              <select id="cmpA"></select
+            ></label>
+            <label class="campo cresce"
+              ><span>Atual</span>
+              <select id="cmpB"></select
+            ></label>
+            <button id="compare" class="primario" type="button">
+              <i class="fa-solid fa-code-compare" aria-hidden="true"></i> Comparar
             </button>
           </div>
-          <h3>Conectar o celular</h3>
-          <div class="qr">
-            <img id="qr" alt="QR code para parear o celular" width="260" height="260" />
-            <div>
-              <p>
-                No aplicativo Argos, toque em <b>Sincronizar</b> e leia este QR code. Celular e computador na
-                <b>mesma rede Wi-Fi</b>; não precisa de internet.
-              </p>
-              <label id="addressLabel"
-                >Endereço de rede
-                <select id="address"></select
-              ></label>
-              <p class="muted">
-                Sem Wi-Fi? <a id="syncFile" href="/api/arquivo-sincronia">Baixe o arquivo de sincronia</a> e carregue no
-                aplicativo.
-              </p>
-            </div>
+        </section>
+        <div id="comparison" class="comparacao"></div>
+      </section>
+
+      <!-- Arquivo do celular -->
+      <section class="pagina" data-pagina="arquivo" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Vistoria patrimonial</p>
+            <h1>Receber arquivo do celular</h1>
+            <p class="descricao">
+              Só se o celular não conseguiu enviar pelo Wi-Fi: use o arquivo salvo pelo aplicativo.
+            </p>
           </div>
         </div>
-        <p class="error" id="inventoryError" role="alert"></p>
+        <section class="card">
+          <div class="card-corpo">
+            <div class="soltar">
+              <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>
+              <span>
+                <strong>Arraste o arquivo do celular para cá</strong>
+                <small>arquivo .json salvo pelo aplicativo Argos</small>
+              </span>
+              <span class="botao secundario falso">Escolher arquivo</span>
+              <input type="file" id="phoneFile" accept=".json,application/json" aria-label="Arquivo do celular" />
+            </div>
+            <p id="phoneFileResult" role="status"></p>
+          </div>
+        </section>
       </section>
 
-      <section class="panel" id="unitsPanel" hidden>
-        <h2>3. Andamento das unidades</h2>
-        <div class="row">
-          <input type="search" id="unitFilter" placeholder="Buscar unidade" aria-label="Buscar unidade" />
-          <label><input type="checkbox" id="onlyStarted" /> só as iniciadas</label>
+      <!-- Módulos ainda não disponíveis -->
+      <section class="pagina" data-pagina="em-breve" hidden>
+        <div class="cabecalho">
+          <div>
+            <p class="sobretitulo">Módulo futuro</p>
+            <h1 id="emBreveTitulo"></h1>
+          </div>
         </div>
-        <div class="table">
-          <table>
-            <thead>
-              <tr>
-                <th>Unidade</th>
-                <th>Situação</th>
-                <th>Bens</th>
-                <th>Conferidos</th>
-                <th>Pendentes</th>
-                <th>Não encontrados</th>
-                <th>De outra unidade</th>
-                <th>Novos</th>
-                <th>Substituídos</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody id="units"></tbody>
-          </table>
+        <div class="vazio">
+          <i class="fa-solid fa-person-digging" aria-hidden="true"></i>
+          <h3>Em preparação</h3>
+          <p id="emBreveTexto"></p>
         </div>
-        <div id="conflicts" class="conflicts" hidden></div>
-      </section>
-
-      <section class="panel" id="reportsPanel" hidden>
-        <h2>4. Relatórios para lançar no sistema</h2>
-        <div class="totals" id="routeTotals"></div>
-        <div class="row">
-          <a id="routeXlsx" class="button primary"
-            ><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Roteiro de lançamento (Excel)</a
-          >
-          <a id="routePdf" class="button"
-            ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Roteiro de lançamento (PDF)</a
-          >
-        </div>
-        <p class="muted">Cada unidade tem seu relatório com o termo de vistoria no botão "PDF" da tabela acima.</p>
-      </section>
-
-      <section class="panel">
-        <h2>5. Comparar inventários</h2>
-        <div class="row">
-          <label
-            >Anterior
-            <select id="cmpA"></select
-          ></label>
-          <label
-            >Atual
-            <select id="cmpB"></select
-          ></label>
-          <button id="compare" type="button">
-            <i class="fa-solid fa-code-compare" aria-hidden="true"></i> Comparar
-          </button>
-        </div>
-        <div id="comparison"></div>
-      </section>
-
-      <section class="panel">
-        <h2>Receber arquivo do celular</h2>
-        <p class="muted">Só se o celular não conseguiu enviar pelo Wi-Fi: use o arquivo salvo pelo aplicativo.</p>
-        <input type="file" id="phoneFile" accept=".json,application/json" aria-label="Arquivo do celular" />
-        <p id="phoneFileResult" role="status"></p>
       </section>
     </main>
+
+    <div id="avisos" class="avisos" aria-live="polite"></div>
     <script type="module" src="/pc.js"></script>
   </body>
 </html>

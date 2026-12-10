@@ -30,7 +30,7 @@ Quando uma unidade é vistoriada por mais de uma dupla, os dados se juntam no co
 
 ## No computador
 
-No Windows, dê dois cliques em `iniciar-argos.bat`. Ele abre o terminal do Argos com a logo e liga o servidor. Pelo terminal, o equivalente é:
+No Windows, dê dois cliques em `iniciar-argos.bat`. Ele abre o terminal do Argos com a logo, liga o servidor e abre o site no navegador. Se o Argos já estiver aberto, só abre o site de novo. Pelo terminal, o equivalente é:
 
 ```
 npm install      (só na primeira vez)

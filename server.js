@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { criarServidor } from './lib/servidor.js';
 import { mostrarBanner } from './lib/banner.js';
@@ -29,9 +30,37 @@ const app = criarServidor({
   urlsCelular: () => enderecos().map((e) => `http://${e}:${PORTA_CELULAR}`),
 });
 
-createServer(app.pc).listen(PORTA_PC, '127.0.0.1', () =>
-  console.log(`\nArgos · no computador, abra: http://localhost:${PORTA_PC}`),
-);
+// Abre o site no navegador padrão assim que o servidor estiver pronto.
+// ARGOS_SEM_NAVEGADOR=1 desliga (para quem roda o servidor sem tela).
+function abrirNavegador(url) {
+  if (process.env.ARGOS_SEM_NAVEGADOR) return;
+  const [comando, args] =
+    process.platform === 'win32'
+      ? ['cmd', ['/c', 'start', '', url]] // '' chega ao cmd como "" (título vazio do start)
+      : [process.platform === 'darwin' ? 'open' : 'xdg-open', [url]];
+  const aviso = () => console.log(`Não consegui abrir o navegador. Abra ${url} manualmente.`);
+  try {
+    const filho = spawn(comando, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    filho.on('error', aviso);
+    filho.unref();
+  } catch {
+    aviso();
+  }
+}
+
+const URL_PC = `http://localhost:${PORTA_PC}`;
+const servidorPc = createServer(app.pc);
+servidorPc.on('error', (erro) => {
+  if (erro.code !== 'EADDRINUSE') throw erro;
+  // O Argos já está aberto em outra janela: só mostra o site que já está rodando.
+  console.log(`\nO Argos já está rodando em outra janela. Abrindo ${URL_PC} no navegador.`);
+  abrirNavegador(URL_PC);
+  process.exit(0);
+});
+servidorPc.listen(PORTA_PC, '127.0.0.1', () => {
+  console.log(`\nArgos · no computador: ${URL_PC} (abrindo no navegador...)`);
+  abrirNavegador(URL_PC);
+});
 createServer(app.celular).listen(PORTA_CELULAR, '0.0.0.0', () => {
   const [primeiro] = enderecos();
   console.log(

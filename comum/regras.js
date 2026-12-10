@@ -23,7 +23,8 @@ export function indexar(bens) {
   return {
     bens,
     porCodigo: new Map(bens.map((b) => [b.codigo, b])),
-    porPlaca: new Map(bens.map((b) => [normalizar(b.placa), b])),
+    // Bem sem placa (imóvel, equipamento ainda não plaquetado) só se acha pelo código.
+    porPlaca: new Map(bens.filter((b) => normalizar(b.placa)).map((b) => [normalizar(b.placa), b])),
     locais: new Map(bens.map((b) => [b.localizacao.codigo, b.localizacao])),
   };
 }
@@ -35,7 +36,7 @@ const ativos = (registros, tipo) =>
 
 export function classificar(indice, registros, unidade, placa) {
   const chave = normalizar(placa);
-  const bem = indice.porPlaca.get(chave);
+  const bem = chave ? indice.porPlaca.get(chave) : undefined;
   const saida = (situacao, cor, titulo, detalhe) => ({
     situacao,
     cor,
@@ -124,6 +125,8 @@ function situacaoDaUnidade(codigo, registros) {
   return todas ? 'aguardando' : 'andamento';
 }
 
+const aviso = (texto, oQueFazer) => ({ aviso: texto, oQueFazer });
+
 export function apurar(bens, registros) {
   const indice = indexar(bens);
   const conflitos = [];
@@ -169,18 +172,48 @@ export function apurar(bens, registros) {
   for (const c of ativos(registros, 'cadastro')) {
     const chave = normalizar(c.placa);
     if (placasNovas.has(chave)) {
-      conflitos.push(`A placa nova ${c.placa} foi usada em dois cadastros.`);
+      conflitos.push(
+        aviso(
+          `A placa nova ${c.placa} foi usada em dois cadastros.`,
+          'Vale o primeiro cadastro. Confira a etiqueta no bem e exclua no celular o cadastro repetido.',
+        ),
+      );
       continue;
     }
     if (c.codigoAntigo && trocas.has(c.codigoAntigo)) {
       conflitos.push(
-        `O bem de código ${c.codigoAntigo} foi substituído duas vezes (placas ${trocas.get(c.codigoAntigo).placa} e ${c.placa}).`,
+        aviso(
+          `O bem de código ${c.codigoAntigo} foi substituído duas vezes (placas ${trocas.get(c.codigoAntigo).placa} e ${c.placa}).`,
+          'Vale a primeira substituição. Veja qual placa está colada no bem e exclua a outra no celular de quem a cadastrou.',
+        ),
       );
       continue;
     }
     placasNovas.set(chave, c);
     if (c.codigoAntigo) trocas.set(c.codigoAntigo, c);
-    if (indice.porPlaca.has(chave)) conflitos.push(`A placa ${c.placa} cadastrada na vistoria já existe na base.`);
+    if (indice.porPlaca.has(chave))
+      conflitos.push(
+        aviso(
+          `A placa ${c.placa} cadastrada na vistoria já existe na base.`,
+          'Confira o número na etiqueta. Se estiver certo, o bem já tem cadastro: exclua o cadastro novo no celular e apenas leia a placa.',
+        ),
+      );
+  }
+
+  // A mesma placa em mais de um bem: a leitura vale para todos, mas alguém precisa corrigir o cadastro.
+  const donos = new Map();
+  for (const b of bens) {
+    const chave = normalizar(b.placa);
+    if (chave && !b.baixado) donos.set(chave, [...(donos.get(chave) ?? []), b.codigo]);
+  }
+  for (const [chave, codigos] of donos) {
+    if (codigos.length > 1)
+      conflitos.push(
+        aviso(
+          `A placa ${chave} está em mais de um bem na base (códigos ${codigos.join(', ')}).`,
+          'Corrija no sistema de patrimônio (outra placa para um dos bens), gere de novo o relatório e envie em Base de bens. Até lá, a leitura vale para todos esses bens.',
+        ),
+      );
   }
 
   const leituras = new Map();
@@ -197,10 +230,16 @@ export function apurar(bens, registros) {
   };
 
   for (const bem of bens) {
-    const lidas = leituras.get(normalizar(bem.placa)) ?? [];
+    const lidas = (normalizar(bem.placa) && leituras.get(normalizar(bem.placa))) || [];
     const troca = trocas.get(bem.codigo);
     if (bem.baixado) {
-      if (lidas.length) conflitos.push(`A placa ${bem.placa} está baixada no sistema, mas foi encontrada.`);
+      if (lidas.length)
+        conflitos.push(
+          aviso(
+            `A placa ${bem.placa} está baixada no sistema, mas foi encontrada.`,
+            'Confira o bem no local. Se ele continua em uso, peça a reversão da baixa no sistema de patrimônio.',
+          ),
+        );
       continue;
     }
     const origem = bem.localizacao.codigo;
@@ -211,7 +250,12 @@ export function apurar(bens, registros) {
     const lida = lidas.at(-1);
     const achadoEm = troca?.unidade ?? lida?.unidade;
     if (new Set(lidas.map((l) => l.unidade)).size > 1) {
-      conflitos.push(`A placa ${bem.placa} foi lida em mais de uma unidade. Considerada a última leitura.`);
+      conflitos.push(
+        aviso(
+          `A placa ${bem.placa} foi lida em mais de uma unidade.`,
+          'Vale a última leitura. Se o bem está em outra unidade, leia a placa de novo lá.',
+        ),
+      );
     }
 
     const estado = troca?.estado || lidas.findLast((l) => l.estado)?.estado;

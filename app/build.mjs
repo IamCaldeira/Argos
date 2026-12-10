@@ -15,7 +15,11 @@ copyFileSync('../node_modules/zxing-wasm/dist/iife/reader/index.js', 'www/zxing.
 copyFileSync('../node_modules/zxing-wasm/dist/reader/zxing_reader.wasm', 'www/zxing_reader.wasm');
 copyFileSync('../marca/argos-slogan.svg', 'www/logo.svg');
 copyFileSync('../marca/argos-simbolo.svg', 'www/icone.svg');
+copyFileSync('../marca/brasao-caldeira.png', 'www/brasao.png');
 copyFileSync('../marca/argos-animada.svg', 'www/abertura.svg');
+mkdirSync('www/fontes', { recursive: true });
+for (const fonte of ['Inter-Regular.ttf', 'Inter-SemiBold.ttf', 'Inter-ExtraBold.ttf', 'LICENSE.txt'])
+  copyFileSync(`../public/fontes/${fonte}`, `www/fontes/${fonte}`);
 const fa = '../node_modules/@fortawesome/fontawesome-free';
 mkdirSync('www/fa/css', { recursive: true });
 mkdirSync('www/fa/webfonts', { recursive: true });

@@ -119,3 +119,14 @@ test('o número de convênio é o campo Convênio/Recurso Financeiro', () => {
   assert.equal(item.convenioRecursoFinanceiro, '1');
   assert.equal('convenio' in item, false);
 });
+
+// Imóveis e alguns equipamentos vêm do sistema patrimonial sem placa (ADMINISTRAÇÃO, SAÚDE, EDUCAÇÃO...).
+test('aceita bem sem placa, com a placa vazia', () => {
+  const item = parseItem(PAGE.map((l) => (l.startsWith('Placa') ? 'Placa.........:' : l)));
+  assert.equal(item.codigo, '65354');
+  assert.equal(item.placa, '');
+});
+
+test('página sem o campo Placa continua sendo recusada', () => {
+  assert.throws(() => parseItem(PAGE.filter((l) => !l.startsWith('Placa'))), /não é uma ficha/);
+});

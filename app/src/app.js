@@ -9,6 +9,12 @@ import { criarLeitor } from './leitor.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, texto = '', classe = '') =>
   Object.assign(document.createElement(tag), { textContent: texto, className: classe });
+const icone = (nome) => {
+  const i = document.createElement('i');
+  i.className = `fa-solid fa-${nome}`;
+  i.setAttribute('aria-hidden', 'true');
+  return i;
+};
 const FALHA_APOS_MS = 8000; // sem leitura até o card vermelho
 const MESMA_PLACA_MS = 2500; // a mesma placa parada na câmera não conta de novo
 const LIMITE_LISTA = 100;
@@ -61,6 +67,39 @@ function apuracao() {
   return S.ap;
 }
 
+// Dentro de uma unidade, apurar a prefeitura inteira a cada placa lida deixa o celular lento
+// (dezenas de milhares de bens). Basta apurar os bens da unidade e os que foram lidos ou
+// substituídos nela: o resultado da unidade é o mesmo.
+let porUnidade = null;
+function apuracaoDaUnidade() {
+  if (!S.pacote || !S.unidade) return null;
+  const chave = `${S.versao}|${S.unidade}`;
+  if (S.apUnidadeChave === chave) return S.apUnidade;
+  if (porUnidade?.bens !== S.pacote.bens) {
+    porUnidade = { bens: S.pacote.bens, mapa: new Map(), placas: new Map() };
+    const juntarEm = (mapa, chave, b) => mapa.set(chave, [...(mapa.get(chave) ?? []), b]);
+    for (const b of S.pacote.bens) {
+      juntarEm(porUnidade.mapa, b.localizacao.codigo, b);
+      if (normalizar(b.placa)) juntarEm(porUnidade.placas, normalizar(b.placa), b);
+    }
+  }
+  const bens = new Set(porUnidade.mapa.get(S.unidade) ?? []);
+  for (const r of Object.values(S.registros)) {
+    if (r.unidade !== S.unidade || r.removido) continue;
+    if (r.tipo === 'leitura') {
+      for (const b of porUnidade.placas.get(normalizar(r.placa)) ?? []) bens.add(b);
+    }
+    if (r.tipo === 'cadastro' && r.codigoAntigo) {
+      const antigo = S.indice.porCodigo.get(r.codigoAntigo);
+      if (antigo) bens.add(antigo);
+    }
+  }
+  S.apUnidade = apurar([...bens], S.registros);
+  S.apUnidadeChave = chave;
+  return S.apUnidade;
+}
+const placaOuSem = (placa) => placa || 'sem placa';
+
 function guardar(registro) {
   const anterior = S.registros[registro.id];
   registro.ts = Math.max(Date.now(), (anterior?.ts ?? 0) + 1);
@@ -82,7 +121,7 @@ const comTempo = (promessa, ms = 15000) =>
     new Promise((_, falha) => setTimeout(() => falha(new Error('O computador não respondeu. Confira o Wi-Fi.')), ms)),
   ]);
 
-async function pedir(caminho, opcoes = {}) {
+async function pedir(caminho, opcoes = {}, tempo = 15000) {
   if (!S.config.url) throw new Error('Sincronize primeiro, lendo o QR code do computador.');
   let res;
   try {
@@ -91,6 +130,7 @@ async function pedir(caminho, opcoes = {}) {
         ...opcoes,
         headers: { authorization: `Bearer ${S.config.chave}`, 'content-type': 'application/json' },
       }),
+      tempo,
     );
   } catch (erro) {
     throw new Error(
@@ -116,10 +156,12 @@ async function enviar() {
   if (!S.pacote) throw new Error('Não há vistoria baixada neste celular.');
   const inicio = Date.now();
   const fotos = await fotosPendentes();
-  const resposta = await pedir('/api/enviar', {
-    method: 'POST',
-    body: JSON.stringify({ inventario: S.pacote.inventario.id, registros: S.registros, fotos }),
-  });
+  carregando('Enviando ao computador…');
+  const resposta = await pedir(
+    '/api/enviar',
+    { method: 'POST', body: JSON.stringify({ inventario: S.pacote.inventario.id, registros: S.registros, fotos }) },
+    120000,
+  );
   S.registros = juntar(S.registros, resposta.registros);
   S.versao++;
   S.enviadoTs = inicio;
@@ -162,7 +204,16 @@ async function sincronizar() {
       );
     }
   }
-  await receberPacote(await pedir('/api/sincronizar'));
+  // A base da prefeitura inteira passa de 10 MB: no Wi-Fi do prédio pode levar mais de um minuto.
+  carregando('Baixando a base de bens do computador…');
+  const pacote = await pedir('/api/sincronizar', {}, 180000);
+  carregando('Guardando a base no celular…');
+  await receberPacote(pacote);
+}
+
+function carregando(texto) {
+  $('carregando').hidden = !texto;
+  $('carregandoTexto').textContent = texto ?? '';
 }
 
 async function comAviso(tarefa, ok) {
@@ -177,6 +228,7 @@ async function comAviso(tarefa, ok) {
   } catch (erro) {
     $('erroInicio').textContent = erro.message;
   } finally {
+    carregando(null);
     botoes.forEach((b) => {
       b.disabled = false;
     });
@@ -189,38 +241,147 @@ const mensagem = (texto) => {
   mostrarAviso(texto);
 };
 function mostrarAviso(texto) {
-  const aviso = $('aviso') ?? Object.assign(el('div', '', 'bloco'), { id: 'aviso' });
+  const aviso = $('aviso') ?? Object.assign(el('div', '', 'cartao'), { id: 'aviso' });
   aviso.textContent = texto;
   $('estado').after(aviso);
   clearTimeout(mostrarAviso.t);
   mostrarAviso.t = setTimeout(() => aviso.remove(), 6000);
 }
 
+// ---------- Menu lateral ----------
+// Um módulo novo é uma linha aqui. Sem "abrir", aparece como "em breve".
+const MODULOS = [
+  { titulo: 'Vistoria patrimonial', icone: 'clipboard-check', atual: true },
+  {
+    titulo: 'Bens imóveis',
+    icone: 'map-location-dot',
+    breve: 'Vistoria de terrenos e prédios, que hoje chegam na base sem placa.',
+  },
+  {
+    titulo: 'Relatórios no celular',
+    icone: 'file-pdf',
+    breve: 'Resumo da unidade para conferir com o responsável antes de sair.',
+  },
+];
+
+function itemGaveta(titulo, nomeIcone, acao, { atual, selo, alerta, desligado } = {}) {
+  const b = el('button', '', `gaveta-item${atual ? ' atual' : ''}${desligado ? ' desligado' : ''}`);
+  b.type = 'button';
+  b.append(icone(nomeIcone), el('span', titulo));
+  if (selo) b.append(el('small', selo, alerta ? 'alerta' : ''));
+  b.onclick = async () => {
+    await fecharGaveta();
+    acao();
+  };
+  return b;
+}
+
+function abrirGaveta() {
+  const pendentes = naoEnviados();
+  $('gavetaInventario').textContent = S.pacote ? S.pacote.inventario.nome : 'Nenhuma vistoria baixada';
+  $('gavetaDupla').textContent = S.config.dupla
+    ? `Dupla: ${S.config.dupla}`
+    : 'Informe os nomes da dupla na tela inicial';
+  const voltarAoInicio = () => (S.unidade ? sairDaUnidade() : null);
+  $('gavetaLista').replaceChildren(
+    el('p', 'MÓDULOS', 'gaveta-grupo'),
+    ...MODULOS.map((m) =>
+      itemGaveta(
+        m.titulo,
+        m.icone,
+        m.breve
+          ? () => {
+              $('moduloTitulo').textContent = m.titulo;
+              $('moduloTexto').textContent = `Em breve: ${m.breve}`;
+              $('dlgModulo').showModal();
+            }
+          : voltarAoInicio,
+        { atual: m.atual, selo: m.breve ? 'em breve' : '', desligado: Boolean(m.breve) },
+      ),
+    ),
+    el('p', 'SINCRONIZAÇÃO', 'gaveta-grupo'),
+    itemGaveta('Sincronizar (ler QR code)', 'qrcode', async () => {
+      await voltarAoInicio();
+      iniciarQr();
+    }),
+    itemGaveta(
+      'Enviar ao computador',
+      'paper-plane',
+      async () => {
+        await voltarAoInicio();
+        comAviso(enviar, 'Tudo enviado ao computador.');
+      },
+      { selo: pendentes ? String(pendentes) : '', alerta: true },
+    ),
+    itemGaveta('Sem Wi-Fi: usar arquivo', 'file-export', async () => {
+      await voltarAoInicio();
+      $('semWifi').open = true;
+      $('semWifi').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }),
+    itemGaveta('Digitar endereço do computador', 'keyboard', async () => {
+      await voltarAoInicio();
+      $('btnManual').click();
+    }),
+  );
+  $('gaveta').classList.remove('saindo');
+  $('gaveta').hidden = false;
+}
+function fecharGaveta() {
+  if ($('gaveta').hidden) return Promise.resolve();
+  $('gaveta').classList.add('saindo');
+  return new Promise((ok) =>
+    setTimeout(() => {
+      $('gaveta').hidden = true;
+      ok();
+    }, 180),
+  );
+}
+$('btnMenu').onclick = abrirGaveta;
+$('fundoGaveta').onclick = fecharGaveta;
+// Esc fecha o menu (teclado e navegador).
+document.addEventListener('keydown', (e) => e.key === 'Escape' && fecharGaveta());
+
 // ---------- Início ----------
 
 function renderizarInicio() {
   const estado = $('estado');
   estado.replaceChildren();
+  const fmt = (n) => n.toLocaleString('pt-BR');
+  const ap = apuracao();
+  $('barraInventario').textContent = S.pacote ? S.pacote.inventario.nome : 'Argos · Cem olhos, sem perdas';
   if (!S.pacote) {
-    estado.append(
-      el('p', 'Nenhuma vistoria neste celular. Toque em Sincronizar e leia o QR code do computador.', 'aviso'),
+    const aviso = el('div', '', 'aviso');
+    aviso.append(
+      icone('circle-info'),
+      el('p', 'Nenhuma vistoria neste celular. Toque em Sincronizar e leia o QR code do computador.'),
     );
+    estado.append(aviso);
   } else {
-    estado.append(
+    const us = [...ap.unidades.values()];
+    const resumo = el('div', '', 'resumo');
+    resumo.append(
       el('strong', S.pacote.inventario.nome),
-      el(
-        'p',
-        `${S.pacote.bens.length.toLocaleString('pt-BR')} bens · baixado em ${new Date(S.pacote.geradoEm).toLocaleString('pt-BR')}`,
-      ),
+      el('span', `Base baixada em ${new Date(S.pacote.geradoEm).toLocaleString('pt-BR')}`, 'suave'),
     );
+    const ind = el('div', '', 'indicadores');
+    for (const [n, rotulo] of [
+      [S.pacote.bens.length, 'bens'],
+      [us.filter((u) => u.situacao !== 'nao-iniciada').length, 'unidades iniciadas'],
+      [meus().filter((r) => r.tipo === 'leitura' && !r.removido).length, 'placas lidas aqui'],
+    ]) {
+      const d = el('div');
+      d.append(el('strong', fmt(n)), el('span', rotulo));
+      ind.append(d);
+    }
+    estado.append(resumo, ind);
   }
   const pendentes = naoEnviados();
   $('pendentesEnvio').textContent = pendentes ? `${pendentes} não enviados` : 'tudo enviado';
   $('btnEnviar').classList.toggle('primario', pendentes > 0);
 
   const lista = $('unidades');
-  const ap = apuracao();
-  if (!ap) return lista.replaceChildren();
+  $('contaUnidades').textContent = ap ? `${fmt(ap.unidades.size)} unidades` : '';
+  if (!ap) return lista.replaceChildren(el('li', 'Sincronize para ver as unidades.', 'vazio'));
   const termo = $('buscaUnidade').value.trim().toLowerCase();
   const rotulo = {
     'nao-iniciada': 'Não iniciada',
@@ -235,11 +396,16 @@ function renderizarInicio() {
         const li = el('li', '', 'unidade');
         li.dataset.sit = u.situacao;
         const texto = el('div');
+        const feitos = u.conferidos.length + u.substituidos.length;
+        const barra = el('div', '', 'mini-barra');
+        barra.append(el('i'));
+        barra.firstChild.style.width = `${u.total ? Math.round((feitos / u.total) * 100) : 0}%`;
         texto.append(
           el('strong', `${u.codigo} ${u.nome}`),
-          el('span', `${rotulo[u.situacao]} · ${u.conferidos.length + u.substituidos.length} de ${u.total} conferidos`),
+          el('span', `${rotulo[u.situacao]} · ${feitos} de ${u.total} conferidos`),
         );
-        li.append(texto, el('span', '›'));
+        if (u.situacao !== 'nao-iniciada') texto.append(barra);
+        li.append(texto, icone('chevron-right'));
         li.onclick = () => entrarNaUnidade(u.codigo);
         return li;
       }),
@@ -322,7 +488,9 @@ $('btnArquivo').onclick = () =>
 // ---------- Ler o QR code do computador ----------
 
 async function iniciarQr() {
+  $('erroInicio').textContent = '';
   $('telaQr').hidden = false;
+  document.documentElement.classList.add('lendo-qr');
   try {
     await leitor.iniciar({
       modo: 'qr',
@@ -352,8 +520,10 @@ async function iniciarQr() {
 async function fecharQr() {
   await leitor.parar();
   $('telaQr').hidden = true;
+  document.documentElement.classList.remove('lendo-qr');
 }
 $('cancelaQr').onclick = fecharQr;
+$('cancelaQr2').onclick = fecharQr;
 
 // ---------- Vistoria ----------
 
@@ -592,7 +762,7 @@ function substituiveis() {
         !b.baixado &&
         !trocados.has(b.codigo) &&
         (todos || b.localizacao.codigo === S.unidade) &&
-        `${b.placa} ${b.descricao}`.toLowerCase().includes(termo),
+        `${b.placa} ${b.codigo} ${b.descricao}`.toLowerCase().includes(termo),
     )
     .slice(0, 80);
   return { lista, dica: lista.length ? 'Escolha o bem…' : 'Nenhum bem encontrado' };
@@ -605,7 +775,7 @@ function renderizarAntigos() {
     ...lista.map(
       (b) =>
         new Option(
-          `${b.placa} · ${b.descricao}${b.localizacao.codigo === S.unidade ? '' : ` (${b.localizacao.codigo})`}`,
+          `${placaOuSem(b.placa)} · ${b.descricao}${b.localizacao.codigo === S.unidade ? '' : ` (${b.localizacao.codigo})`}`,
           b.codigo,
         ),
     ),
@@ -719,12 +889,12 @@ for (const botao of document.querySelectorAll('[data-fechar]')) botao.onclick = 
 // ---------- Listas da unidade ----------
 
 function itensDaAba() {
-  const ap = apuracao();
+  const ap = apuracaoDaUnidade();
   const unidade = ap.unidades.get(S.unidade);
   if (S.aba === 'pendentes')
     return [...unidade.pendentes, ...unidade.naoEncontrados].map(({ bem }) => ({
-      placa: bem.placa,
-      texto: bem.descricao,
+      placa: placaOuSem(bem.placa),
+      texto: bem.placa ? bem.descricao : `${bem.descricao} · código ${bem.codigo} (use Cadastrar item › Substituição)`,
     }));
   if (S.aba === 'cadastrados') {
     return Object.values(S.registros)
@@ -733,7 +903,7 @@ function itensDaAba() {
       .map((r) => ({
         placa: r.placa,
         texto: r.codigoAntigo
-          ? `${r.descricao} (substitui ${S.indice.porCodigo.get(r.codigoAntigo)?.placa})`
+          ? `${r.descricao} (substitui ${placaOuSem(S.indice.porCodigo.get(r.codigoAntigo)?.placa)})`
           : r.descricao,
         cor: 'verde',
         excluir: () => guardar({ ...r, removido: true }),
@@ -754,12 +924,13 @@ function itensDaAba() {
 }
 
 function renderizarVistoria() {
-  const ap = apuracao();
+  const ap = apuracaoDaUnidade();
   const unidade = ap?.unidades.get(S.unidade);
   if (!unidade) return;
+  const feitos = unidade.conferidos.length + unidade.substituidos.length;
   $('nomeUnidade').textContent = `${unidade.codigo} ${unidade.nome}`;
-  $('progresso').textContent =
-    `${unidade.conferidos.length + unidade.substituidos.length} de ${unidade.total} conferidos`;
+  $('progresso').textContent = `${feitos} de ${unidade.total} conferidos`;
+  $('barraUnidade').style.width = `${unidade.total ? Math.round((feitos / unidade.total) * 100) : 0}%`;
   for (const botao of $('abas').children) botao.classList.toggle('ativa', botao.dataset.aba === S.aba);
   const termo = $('busca').value.trim().toLowerCase();
   const itens = itensDaAba().filter((i) => `${i.placa} ${i.texto}`.toLowerCase().includes(termo));
@@ -776,13 +947,14 @@ function renderizarVistoria() {
     }
     return li;
   });
-  if (!itens.length) nos.push(el('li', 'Nada aqui.'));
-  if (itens.length > LIMITE_LISTA) nos.push(el('li', `Mais ${itens.length - LIMITE_LISTA}. Use a busca.`));
+  if (!itens.length) nos.push(el('li', 'Nada aqui.', 'vazio'));
+  if (itens.length > LIMITE_LISTA) nos.push(el('li', `Mais ${itens.length - LIMITE_LISTA}. Use a busca.`, 'vazio'));
   $('lista').replaceChildren(...nos);
 }
 $('abas').onclick = (evento) => {
-  if (evento.target.dataset.aba) {
-    S.aba = evento.target.dataset.aba;
+  const aba = evento.target.closest('[data-aba]')?.dataset.aba;
+  if (aba) {
+    S.aba = aba;
     renderizar();
   }
 };

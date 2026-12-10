@@ -10,7 +10,7 @@ export const ficha = ({
   nomeLocal = 'Assessoria',
 }) => [
   `Codigo........:${String(codigo).padStart(8, '0')}-${descricao}`,
-  `Placa.........: ${String(placa).padStart(12, '0')}`,
+  placa === '' ? 'Placa.........:' : `Placa.........: ${String(placa).padStart(12, '0')}`,
   `Descricao.....:${descricao}`,
   `Localizacao....:${String(reduzido).padStart(8, '0')}`,
   `${local}-${nomeLocal}`,
