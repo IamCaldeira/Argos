@@ -17,6 +17,8 @@ export const nativo = Capacitor.isNativePlatform();
 
 // Plugin do próprio aplicativo (FocoPlugin.java): foca a câmera no ponto tocado.
 const Foco = registerPlugin('Foco');
+// Plugin do próprio aplicativo (TextoPlugin.java): lê o número impresso na imagem da mira.
+const Texto = registerPlugin('Texto');
 
 // A câmera nativa enxerga a tela inteira. Fica só com o código cujo centro está dentro da mira
 // (com uma folga pequena) e, havendo mais de um, com o mais perto do centro dela.
@@ -44,6 +46,8 @@ export function criarLeitor() {
   let parar = async () => {};
   let lanterna = async () => {};
   let focar = async () => {};
+  let zoom = null; // { min, max, atual, definir(r) } quando a câmera permite
+  let lerTexto = null;
   let ativo = false;
 
   // modo: 'placa' ou 'qr'. video: elemento usado só no navegador. mira: retângulo da tela onde a placa deve estar.
@@ -80,6 +84,29 @@ export function criarLeitor() {
     await BarcodeScanner.startScan({ formats: modo === 'qr' ? [BarcodeFormat.QrCode] : FORMATOS_ML, autoZoom: true });
     lanterna = async () => BarcodeScanner.toggleTorch();
     focar = async (x, y) => Foco.focar({ x, y, largura: window.innerWidth, altura: window.innerHeight });
+    if (mira)
+      lerTexto = async () => {
+        const r = mira.getBoundingClientRect();
+        const { linhas } = await Texto.lerNaMira({
+          x: r.left,
+          y: r.top,
+          largura: r.width,
+          altura: r.height,
+          larguraTela: window.innerWidth,
+          alturaTela: window.innerHeight,
+        });
+        return linhas ?? [];
+      };
+    try {
+      const [{ zoomRatio: min }, { zoomRatio: max }, { zoomRatio: atual }] = await Promise.all([
+        BarcodeScanner.getMinZoomRatio(),
+        BarcodeScanner.getMaxZoomRatio(),
+        BarcodeScanner.getZoomRatio(),
+      ]);
+      if (max > min) zoom = { min, max, atual, definir: (r) => BarcodeScanner.setZoomRatio({ zoomRatio: r }) };
+    } catch {
+      zoom = null;
+    }
     const { available } = await BarcodeScanner.isTorchAvailable().catch(() => ({ available: false }));
     return { lanterna: available };
   }
@@ -135,6 +162,14 @@ export function criarLeitor() {
       video.srcObject = null;
     };
     lanterna = async () => faixa.applyConstraints({ advanced: [{ torch: !faixa.getSettings().torch }] });
+    const capacidades = faixa.getCapabilities?.() ?? {};
+    if (capacidades.zoom?.max > capacidades.zoom?.min)
+      zoom = {
+        min: capacidades.zoom.min,
+        max: capacidades.zoom.max,
+        atual: faixa.getSettings().zoom ?? capacidades.zoom.min,
+        definir: (r) => faixa.applyConstraints({ advanced: [{ zoom: r }] }),
+      };
     focar = async (x, y) => {
       // Navegadores que aceitam ponto de foco (Chrome no Android); nos outros, não faz nada.
       if (!faixa.getCapabilities?.().focusMode?.includes('single-shot')) return;
@@ -149,6 +184,8 @@ export function criarLeitor() {
     if (!ativo) return;
     ativo = false;
     focar = async () => {};
+    zoom = null;
+    lerTexto = null;
     await parar();
   }
 
@@ -157,6 +194,14 @@ export function criarLeitor() {
     parar: pararTudo,
     lanterna: () => lanterna(),
     focar: (x, y) => focar(x, y),
+    // Zoom com pinça: null se a câmera não tiver zoom.
+    get zoom() {
+      return zoom;
+    },
+    // Ler o número impresso (só no aplicativo): null no navegador.
+    get lerTexto() {
+      return lerTexto;
+    },
     get ativo() {
       return ativo;
     },

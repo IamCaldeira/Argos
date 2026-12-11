@@ -83,14 +83,27 @@ Crie pelo menos **dois administradores**, para a equipe não depender de uma pes
 
 ## 6. Aplicativo dos celulares
 
-Gere o APK já apontando para o endereço de produção:
+Gere o APK de produção já apontando para o endereço do Argos (no computador que tem a chave de assinatura, `app/android/argos-release.jks` e `keystore.properties`):
 
 ```sh
 cd app
-ARGOS_URL=https://argos.caldeirademinas.mg.gov.br npm run build
-npx cap sync android
-cd android && ./gradlew assembleDebug
+ARGOS_URL=https://argos.caldeirademinas.mg.gov.br npm run apk
 ```
+
+Depois publique no servidor, para que os celulares vejam **Atualizar** na tela inicial e qualquer pessoa possa baixar em `https://argos.caldeirademinas.mg.gov.br/app/Argos.apk`:
+
+```sh
+# no computador: leve os dois arquivos para a pasta do Argos no servidor
+scp entregas/Argos.apk entregas/versao.json usuario@servidor:~/argos/
+# no servidor, na pasta do compose.yaml: copie para o volume de dados
+docker compose exec argos mkdir -p /dados/app
+docker compose cp Argos.apk argos:/dados/app/Argos.apk
+docker compose cp versao.json argos:/dados/app/versao.json
+```
+
+Copie o `Argos.apk` antes do `versao.json`: o aviso só aparece quando os dois estão lá. A cada versão nova, suba `version` em `app/package.json` antes de gerar o APK.
+
+A chave de assinatura não está no git nem no backup do servidor: guarde uma cópia dela em lugar seguro. Perder a chave obriga a desinstalar o aplicativo em todos os celulares.
 
 Cada pessoa entra no aplicativo com o próprio usuário. Use o perfil Vistoriador para quem só usa o celular. O aplicativo só aceita HTTPS.
 

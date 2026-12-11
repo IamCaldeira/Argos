@@ -62,3 +62,6 @@ app/www/brasao.png
 
 # Chaves SSH do backup (produção)
 deploy/ssh/
+
+# Chave de assinatura do APK de produção (guardar cópia fora do computador)
+app/android/keystore.properties

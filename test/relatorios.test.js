@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { tabelasRoteiro, roteiroXlsx, roteiroPdf, unidadePdf } from '../lib/relatorios.js';
 import { apurar, validarCadastro, indexar } from '../comum/regras.js';
@@ -104,4 +105,20 @@ test('relatório da unidade traz o que veio de outra unidade e o termo para assi
   ]) {
     assert.ok(pdf.includes(trecho), trecho);
   }
+});
+
+test('relatório da unidade traz as fotos da vistoria (item novo e bem em mau estado)', async () => {
+  const foto = readFileSync(new URL('../marca/brasao-caldeira.png', import.meta.url));
+  const ruim = { ...leitura('101', SALA.codigo), estado: 'PESSIMO', temFoto: true };
+  const comFotos = { ...registros, [ruim.id]: ruim, [novo.id]: { ...novo, temFoto: true } };
+  const ap = apurar(BENS, comFotos);
+  const fotos = new Map([
+    [ruim.id, foto],
+    [novo.id, foto],
+  ]);
+  const pdf = await texto(await unidadePdf(ap, SALA.codigo, 'Inventário 2027', comFotos, fotos));
+  for (const trecho of ['Fotos da vistoria', 'Estado: pessimo', 'Item novo', 'Termo de vistoria'])
+    assert.ok(pdf.includes(trecho), trecho);
+  const semFotos = await texto(await unidadePdf(ap, SALA.codigo, 'Inventário 2027', comFotos));
+  assert.ok(!semFotos.includes('Fotos da vistoria'), 'sem arquivo de foto, a seção não aparece');
 });

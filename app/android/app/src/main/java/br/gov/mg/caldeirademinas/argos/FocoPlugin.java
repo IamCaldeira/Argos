@@ -62,7 +62,7 @@ public class FocoPlugin extends Plugin {
     }
 
     // O ML Kit põe a imagem da câmera (PreviewView) atrás da página, no mesmo grupo de telas.
-    private PreviewView acharPrevia(ViewGroup grupo) {
+    static PreviewView acharPrevia(ViewGroup grupo) {
         if (grupo == null) return null;
         for (int i = 0; i < grupo.getChildCount(); i++) {
             View filho = grupo.getChildAt(i);

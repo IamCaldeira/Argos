@@ -7,14 +7,24 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Versão do aplicativo: vem do app/package.json ("1.2.3" vira o código 10203).
+// O código só pode subir: é por ele que o aparelho sabe que há versão nova.
+def pacote = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+def (versaoMaior, versaoMenor, versaoCorrecao) = pacote.version.tokenize('.').collect { it as int }
+
+// Chave de assinatura do APK de produção (NUNCA vai para o git): app/android/keystore.properties
+def propriedadesDaChave = new Properties()
+def arquivoDaChave = rootProject.file('keystore.properties')
+if (arquivoDaChave.exists()) arquivoDaChave.withInputStream { propriedadesDaChave.load(it) }
+
 android {
     namespace = "br.gov.mg.caldeirademinas.argos"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "br.gov.mg.caldeirademinas.argos"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode versaoMaior * 10000 + versaoMenor * 100 + versaoCorrecao
+        versionName pacote.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +32,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (arquivoDaChave.exists()) {
+                storeFile rootProject.file(propriedadesDaChave['storeFile'])
+                storePassword propriedadesDaChave['storePassword']
+                keyAlias propriedadesDaChave['keyAlias']
+                keyPassword propriedadesDaChave['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (arquivoDaChave.exists()) signingConfig signingConfigs.release
+            // Só celulares ARM (todos os de verdade); x86 é de emulador e dobraria o tamanho do APK.
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -39,6 +62,8 @@ dependencies {
     // Toque para focar (FocoPlugin): mesma versão da CameraX usada pelo leitor ML Kit.
     implementation "androidx.camera:camera-core:1.5.2"
     implementation "androidx.camera:camera-view:1.5.2"
+    // Ler o número impresso na placa (TextoPlugin), modelo embutido: funciona sem internet.
+    implementation "com.google.mlkit:text-recognition:16.0.1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

@@ -297,3 +297,25 @@ test('lote: o mesmo bem em dois arquivos é avisado e conta uma vez; lote descon
   assert.equal(res.status, 400);
   assert.match((await res.json()).error, /expirou/);
 });
+
+test('versão do aplicativo: o celular confere sem login e baixa o APK publicado', async () => {
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  assert.deepEqual(await (await fetch(`${cel}/api/celular/versao`)).json(), {}, 'nada publicado ainda');
+  assert.equal((await fetch(`${cel}/app/Argos.apk`)).status, 404);
+
+  mkdirSync(join(dir, 'app'), { recursive: true });
+  writeFileSync(join(dir, 'app', 'Argos.apk'), 'PK-apk-de-teste');
+  writeFileSync(join(dir, 'app', 'versao.json'), JSON.stringify({ versao: '1.2.0', codigo: 10200, tamanho: 15 }));
+  const resposta = await fetch(`${cel}/api/celular/versao`);
+  assert.equal(resposta.headers.get('access-control-allow-origin'), '*');
+  assert.deepEqual(await resposta.json(), { versao: '1.2.0', codigo: 10200, tamanho: 15, url: '/app/Argos.apk' });
+
+  const apk = await fetch(`${cel}/app/Argos.apk`);
+  assert.equal(apk.status, 200);
+  assert.equal(apk.headers.get('content-type'), 'application/vnd.android.package-archive');
+  assert.match(apk.headers.get('content-disposition'), /Argos-1\.2\.0\.apk/);
+  assert.equal(await apk.text(), 'PK-apk-de-teste');
+
+  writeFileSync(join(dir, 'app', 'versao.json'), '{ quebrado');
+  assert.deepEqual(await (await fetch(`${cel}/api/celular/versao`)).json(), {}, 'arquivo inválido: sem aviso');
+});

@@ -87,22 +87,27 @@ Instale o `Argos.apk` (o Android pede para permitir apps de fontes desconhecidas
 1. Toque em Sincronizar e entre com seu usuário. Na primeira vez, informe o endereço do Argos ou leia o QR code que aparece no site, em Inventário. Se a senha for provisória, o aplicativo pede para criar a sua.
 2. Informe os nomes da dupla e escolha a unidade.
 3. Leia só a placa que está dentro da mira, uma de cada vez (o aplicativo espera 2 segundos entre uma placa e outra). Verde confere, azul é placa nova (sem cadastro na base ou cadastrada nesta vistoria), amarelo é de outra unidade ou baixada, vermelho não foi lido e pode ser digitado.
-4. Com internet, toque em Enviar ao Argos.
+4. Com internet, o que foi registrado vai sozinho ao Argos (a cada minuto e logo depois das leituras). O botão Enviar ao Argos continua para mandar na hora.
+
+Na câmera: toque para focar, use a pinça para dar zoom, e o contador no canto mostra quantos bens já foram conferidos e quantos faltam (toque nele para ver a lista). Leu a placa errada? Toque em **Desfazer** no card. Código de barras riscado? Em Digitar número, toque em **Ler o número impresso na placa**: o aplicativo lê o número com a câmera e sugere as placas que existem na base. Ao marcar um bem como regular ou péssimo, o card oferece **Foto do estado**, que sai no relatório da unidade. Cadastro de item novo exige foto.
+
+No menu: **Resumo do dia** (o que a dupla fez hoje), **Alto contraste** (para usar no sol) e **PIN de bloqueio** (o aplicativo pede o PIN ao abrir e ao voltar depois de 2 minutos fora; quem esquecer o PIN sai do usuário e entra de novo com a senha, sem perder o que não foi enviado). Quando o servidor tem uma versão nova, a tela inicial mostra **Atualizar**.
 
 O celular continua conectado até alguém tocar em Sair, no menu, ou até ficar 30 dias sem usar o Argos. Sem internet, o site baixa um arquivo de sincronia e o celular salva um arquivo para enviar depois.
 
-### Gerar o APK de novo
+### Gerar o APK de produção
 
 ```
 cd app
 npm install
-npm run build            (ARGOS_URL=https://seu-dominio npm run build já deixa o endereço preenchido)
-npx cap sync android
-cd android
-gradlew.bat assembleDebug
+npm run apk              (ARGOS_URL=https://seu-dominio npm run apk já deixa o endereço preenchido)
 ```
 
-Precisa do Android Studio, e a variável `JAVA_HOME` deve apontar para a pasta `jbr` dele. O arquivo sai em `app/android/app/build/outputs/apk/debug/`.
+Sai em `entregas/Argos.apk`, com `entregas/versao.json`. A versão vem do `version` de `app/package.json`: suba o número a cada versão nova (1.0.0 → 1.0.1), senão os celulares não veem a atualização. Para os celulares receberem o aviso, copie os dois arquivos para `dados/app/` no servidor (veja deploy/IMPLANTACAO.md).
+
+O APK é assinado com a chave da prefeitura: `app/android/argos-release.jks` e a senha em `app/android/keystore.properties`. Esses dois arquivos não vão para o git. **Guarde uma cópia deles fora deste computador** (pendrive no cofre, gerenciador de senhas). Sem eles não dá para atualizar o aplicativo já instalado: seria preciso desinstalar em todos os celulares, e o que não foi enviado se perderia.
+
+Precisa do Android Studio, e a variável `JAVA_HOME` deve apontar para a pasta `jbr` dele. Para testar no computador, `gradlew.bat assembleDebug` em `app/android` gera um APK de teste (assinatura diferente: não instala por cima do de produção).
 
 ## Testes
 
@@ -112,7 +117,7 @@ npm test
 
 ## Limites desta versão
 
-O aplicativo só fala com o Argos por HTTPS (a exceção é `localhost`, para testes). O APK é de depuração, assinado com a chave do computador que o gerou, então para atualizar um celular é preciso gerar o novo APK na mesma máquina. Só funciona em Android.
+O aplicativo só fala com o Argos por HTTPS (a exceção é `localhost`, para testes). Só funciona em Android. A leitura do número impresso, o toque para focar e o zoom só existem no aplicativo, não na versão de navegador.
 
 ## Marca e ícones
 

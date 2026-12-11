@@ -3,9 +3,13 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { classificar, validarCadastro, juntar, apurar, indexar, normalizar, ESTADOS } from '../../comum/regras.js';
 import { ler, gravar } from './armazenamento.js';
 import { criarLeitor } from './leitor.js';
+import { candidatosDePlaca } from './texto.js';
+import { resumoDoDia } from './resumo.js';
+import { criarPin, conferirPin, esperaAposErros, PIN_VALIDO } from './pin.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, texto = '', classe = '') =>
@@ -37,6 +41,10 @@ const S = {
     token: '', // token só deste aparelho, recebido ao entrar com usuário e senha
     usuario: null, // { nome, login } de quem entrou neste celular
     sala: '',
+    contraste: false, // alto contraste, para usar no sol
+    pin: null, // { sal, resumo } do PIN de bloqueio (nunca o PIN)
+    pinErros: 0,
+    pinEsperaAte: 0,
   },
   enviadoTs: 0,
   fotosEnviadas: [],
@@ -141,6 +149,7 @@ function guardar(registro) {
   S.versao++;
   salvarRegistros();
   renderizar();
+  agendarEnvio();
   return registro;
 }
 
@@ -213,21 +222,31 @@ async function pedir(caminho, opcoes = {}, tempo = 15000) {
   }
 }
 
+// Fotos de cadastros e de bens em mau estado que ainda não foram ao Argos.
+const comFotoPendente = () => meus().filter((r) => r.temFoto && !r.removido && !S.fotosEnviadas.includes(r.id));
 async function fotosPendentes() {
   const fotos = {};
-  for (const r of meus()) {
-    if (r.tipo !== 'cadastro' || !r.temFoto || r.removido || S.fotosEnviadas.includes(r.id)) continue;
+  for (const r of comFotoPendente()) {
     const dados = await ler(`foto:${r.id}`);
     if (dados) fotos[r.id] = dados.split(',')[1];
   }
   return fotos;
 }
 
-async function enviar() {
+// Um envio por vez: o automático e o do botão usam o mesmo.
+let envioEmCurso = null;
+function enviarUmaVez(opcoes) {
+  envioEmCurso ??= enviar(opcoes).finally(() => {
+    envioEmCurso = null;
+  });
+  return envioEmCurso;
+}
+
+async function enviar({ silencioso = false } = {}) {
   if (!S.pacote) throw new Error('Não há vistoria baixada neste celular.');
   const inicio = Date.now();
   const fotos = await fotosPendentes();
-  carregando('Enviando ao Argos…');
+  if (!silencioso) carregando('Enviando ao Argos…');
   const resposta = await pedir(
     '/enviar',
     { method: 'POST', body: JSON.stringify({ inventario: S.pacote.inventario.id, registros: S.registros, fotos }) },
@@ -268,7 +287,7 @@ async function receberPacote(pacote) {
 async function sincronizar() {
   if (S.pacote && naoEnviados() > 0) {
     try {
-      await enviar();
+      await enviarUmaVez();
     } catch (erro) {
       throw new Error(
         `Não consegui enviar o que está no celular, então não baixei a nova base para não perder dados. ${erro.message}`,
@@ -392,6 +411,13 @@ function abrirGaveta() {
       $('semWifi').open = true;
       $('semWifi').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }),
+    el('p', 'MEU TRABALHO', 'gaveta-grupo'),
+    itemGaveta('Resumo do dia', 'chart-simple', abrirResumo),
+    el('p', 'APARELHO', 'gaveta-grupo'),
+    itemGaveta('Alto contraste (sol)', 'circle-half-stroke', alternarContraste, {
+      selo: S.config.contraste ? 'ligado' : 'desligado',
+    }),
+    itemGaveta('PIN de bloqueio', 'lock', abrirPin, { selo: S.config.pin ? 'ligado' : 'desligado' }),
     el('p', 'CONTA', 'gaveta-grupo'),
     itemGaveta(S.config.token ? 'Trocar o usuário' : 'Entrar no Argos', 'right-to-bracket', async () => {
       await voltarAoInicio();
@@ -457,7 +483,7 @@ function renderizarInicio() {
     estado.append(resumo, ind);
   }
   const pendentes = naoEnviados();
-  $('pendentesEnvio').textContent = pendentes ? `${pendentes} não enviados` : 'tudo enviado';
+  $('pendentesEnvio').textContent = textoDoEnvio();
   $('btnEnviar').classList.toggle('primario', pendentes > 0);
 
   const lista = $('unidades');
@@ -494,7 +520,7 @@ function renderizarInicio() {
 }
 
 const sincronizarAgora = () => comAviso(sincronizar, 'Base sincronizada. Escolha a unidade para começar.');
-const enviarAgora = () => comAviso(enviar, 'Tudo enviado ao Argos.');
+const enviarAgora = () => comAviso(() => enviarUmaVez(), 'Tudo enviado ao Argos.');
 $('btnSincronizar').onclick = () => (S.config.token ? sincronizarAgora() : abrirEntrar('', sincronizarAgora));
 $('btnEnviar').onclick = () => (S.config.token ? enviarAgora() : abrirEntrar('', enviarAgora));
 $('dupla').onchange = () => {
@@ -565,6 +591,7 @@ $('formEntrar').onsubmit = async (evento) => {
     S.config.token = r.token;
     S.config.usuario = r.usuario;
     await salvarConfig();
+    conferirVersao();
     $('dlgEntrar').close();
     const depois = depoisDeEntrar;
     depoisDeEntrar = null;
@@ -625,7 +652,7 @@ $('btnArquivo').onclick = () =>
     if (!S.pacote) throw new Error('Não há vistoria neste celular.');
     const fotos = {};
     for (const r of meus())
-      if (r.tipo === 'cadastro' && r.temFoto && !r.removido) {
+      if (r.temFoto && !r.removido) {
         const f = await ler(`foto:${r.id}`);
         if (f) fotos[r.id] = f.split(',')[1];
       }
@@ -723,6 +750,7 @@ async function sairDaUnidade() {
   await leitor.parar();
   S.unidade = null;
   S.capturando = false;
+  $('capturaTexto').hidden = true;
   $('telaVistoria').hidden = true;
   $('telaInicio').hidden = false;
   renderizar();
@@ -757,7 +785,7 @@ $('btnLanterna').onclick = () => leitor.lanterna();
 
 // Toque na imagem da câmera: foca naquele ponto e mostra um anel onde tocou.
 $('janela').addEventListener('click', (e) => {
-  if (!leitor.ativo || e.target.closest('button')) return;
+  if (!leitor.ativo || e.target.closest('button, .captura, .card') || Date.now() - fimDaPinca < 500) return;
   const janela = $('janela');
   const r = janela.getBoundingClientRect();
   const anel = document.createElement('span');
@@ -769,10 +797,59 @@ $('janela').addEventListener('click', (e) => {
   anel.addEventListener('animationend', () => anel.remove());
   leitor.focar(e.clientX, e.clientY).catch((erro) => console.warn('Foco:', erro.message ?? erro));
 });
+
+// Zoom com pinça na imagem da câmera (placas no alto ou atrás de móveis).
+let pinca = null;
+let fimDaPinca = 0;
+let rotuloZoomTimer;
+const distancia = (toques) => Math.hypot(toques[0].clientX - toques[1].clientX, toques[0].clientY - toques[1].clientY);
+$('janela').addEventListener(
+  'touchstart',
+  (e) => {
+    const zoom = leitor.zoom;
+    if (e.touches.length === 2 && zoom) pinca = { inicio: distancia(e.touches), zoom: zoom.atual, quadro: 0 };
+  },
+  { passive: true },
+);
+$('janela').addEventListener(
+  'touchmove',
+  (e) => {
+    const zoom = leitor.zoom;
+    if (!pinca || e.touches.length !== 2 || !zoom) return;
+    e.preventDefault();
+    const razao = Math.min(zoom.max, Math.max(zoom.min, (pinca.zoom * distancia(e.touches)) / pinca.inicio));
+    zoom.atual = razao;
+    $('zoomRotulo').textContent = `${razao.toFixed(1).replace('.', ',')}×`;
+    $('zoomRotulo').hidden = false;
+    clearTimeout(rotuloZoomTimer);
+    // Uma mudança de zoom por quadro de tela basta.
+    if (!pinca.quadro)
+      pinca.quadro = requestAnimationFrame(() => {
+        if (pinca) pinca.quadro = 0;
+        zoom.definir(zoom.atual).catch(() => {});
+      });
+  },
+  { passive: false },
+);
+$('janela').addEventListener('touchend', (e) => {
+  if (!pinca || e.touches.length >= 2) return;
+  pinca = null;
+  fimDaPinca = Date.now();
+  rotuloZoomTimer = setTimeout(() => {
+    $('zoomRotulo').hidden = true;
+  }, 1200);
+});
+
+$('contador').onclick = () => {
+  S.aba = 'pendentes';
+  renderizar();
+  $('abas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 $('btnVoltar').onclick = sairDaUnidade;
 
-function mostrarCartao(cor, titulo, codigo, detalhe, { acao, estados } = {}) {
-  clearTimeout(cartaoTimer);
+// desfazer: função que desfaz o que a leitura ou o cadastro acabou de gravar (botão "Desfazer").
+// foto: função chamada pelo botão "Foto do estado" (bem em estado regular ou péssimo).
+function mostrarCartao(cor, titulo, codigo, detalhe, { acao, estados, desfazer, foto } = {}) {
   $('card').className = `card ${cor}`;
   $('card').hidden = false;
   $('cardTitulo').textContent = titulo;
@@ -781,14 +858,25 @@ function mostrarCartao(cor, titulo, codigo, detalhe, { acao, estados } = {}) {
   $('cardAcao').hidden = !acao;
   $('cardAcao').textContent = acao?.rotulo ?? '';
   $('cardAcao').onclick = acao?.executar ?? null;
+  $('cardDesfazer').hidden = !desfazer;
+  $('cardDesfazer').onclick = desfazer
+    ? () => {
+        desfazer();
+        mostrarCartao('cinza', 'Desfeito', codigo, 'Esta leitura não conta mais. Leia de novo se precisar.');
+      }
+    : null;
+  $('cardFoto').onclick = foto ?? null;
+  $('cardFoto').hidden = !foto?.visivel?.();
   $('cardEstados').replaceChildren(...(estados ?? []));
-  if (cor !== 'vermelho')
-    cartaoTimer = setTimeout(
-      () => {
-        $('card').hidden = true;
-      },
-      estados ? 10000 : 7000,
-    );
+  manterCartao(cor === 'vermelho' ? 0 : estados ? 10000 : 7000);
+}
+// Reinicia o tempo do card na tela (0: fica até a pessoa agir).
+function manterCartao(ms) {
+  clearTimeout(cartaoTimer);
+  if (ms)
+    cartaoTimer = setTimeout(() => {
+      $('card').hidden = true;
+    }, ms);
 }
 
 function sinal(cor) {
@@ -804,8 +892,9 @@ function sinal(cor) {
 }
 
 function aoLerPlaca(texto) {
-  if (!S.pacote || (!S.unidade && !S.capturando)) return;
+  if (!S.pacote || (!S.unidade && !S.capturando) || bloqueado) return;
   if (document.querySelector('dialog[open]')) return;
+  if (!$('capturaTexto').hidden) $('capturaTexto').hidden = true; // o código de barras leu: não precisa do OCR
   const agora = Date.now();
   if (!S.capturando && agora - ultimaAceita < PAUSA_ENTRE_PLACAS_MS) {
     // Pausa entre placas: ignora outras placas, mas a mesma continua "vista" para não contar de novo.
@@ -835,7 +924,9 @@ function conferir(placa, manual) {
     (r) => r.tipo === 'leitura' && !r.removido && r.unidade === S.unidade && normalizar(r.placa) === chave,
   );
   const registravel = !['cadastrado', 'antiga'].includes(resultado.situacao);
-  if (registravel && !jaLido) guardarLeitura(resultado.placa, { manual });
+  const nova = registravel && !jaLido;
+  const id = idLeitura(resultado.placa);
+  if (nova) guardarLeitura(resultado.placa, { manual, lidoEm: Date.now() });
 
   const acao =
     resultado.situacao === 'sem-cadastro'
@@ -843,9 +934,13 @@ function conferir(placa, manual) {
       : null;
   const comEstado = resultado.bem && ['conferido', 'outra-unidade', 'reencontrado'].includes(resultado.situacao);
   const titulo = jaLido && registravel ? `${resultado.titulo} (já lido)` : resultado.titulo;
+  const foto = comEstado ? () => fotografarEstado(resultado.placa) : null;
+  if (foto) foto.visivel = () => ESTADO_RUIM.has(estadoAtual(resultado));
   mostrarCartao(resultado.cor, titulo, resultado.placa, resultado.detalhe, {
     acao,
     estados: comEstado ? chipsDeEstado(resultado) : null,
+    desfazer: nova ? () => S.registros[id] && guardar({ ...S.registros[id], removido: true }) : null,
+    foto,
   });
   sinal(resultado.cor);
 }
@@ -869,8 +964,13 @@ function guardarLeitura(placa, extra = {}) {
   return guardar({ ...base, removido: false, ...extra });
 }
 
+// Estados em que vale fotografar o bem, como prova no relatório da unidade.
+const ESTADO_RUIM = new Set(['REGULAR', 'PESSIMO']);
+const estadoAtual = (resultado) =>
+  S.registros[idLeitura(resultado.placa)]?.estado || resultado.bem.estadoConservacao;
+
 function chipsDeEstado(resultado) {
-  const atual = () => S.registros[idLeitura(resultado.placa)]?.estado || resultado.bem.estadoConservacao;
+  const atual = () => estadoAtual(resultado);
   return ESTADOS.map((estado) => {
     const chip = el('button', estado.toLowerCase(), atual() === estado ? 'marcado' : '');
     chip.type = 'button';
@@ -879,27 +979,112 @@ function chipsDeEstado(resultado) {
       chip.parentElement
         .querySelectorAll('button')
         .forEach((b, i) => b.classList.toggle('marcado', ESTADOS[i] === atual()));
+      $('cardFoto').hidden = !ESTADO_RUIM.has(atual());
+      manterCartao(10000);
     };
     return chip;
   });
 }
 
+// ---------- Foto de um bem em mau estado ----------
+
+let fotoDaLeitura = null; // placa da leitura que vai receber a foto
+function fotografarEstado(placa) {
+  fotoDaLeitura = { placa, unidade: S.unidade };
+  manterCartao(0); // o card espera a pessoa voltar da câmera
+  $('fotoEstado').value = '';
+  $('fotoEstado').click();
+}
+$('fotoEstado').onchange = async (evento) => {
+  const arquivo = evento.target.files[0];
+  const alvo = fotoDaLeitura;
+  fotoDaLeitura = null;
+  manterCartao(7000);
+  if (!arquivo || !alvo || alvo.unidade !== S.unidade) return;
+  const id = idLeitura(alvo.placa);
+  await gravar(`foto:${id}`, await reduzirFoto(arquivo));
+  // Foto nova (ou trocada): vai ao Argos no próximo envio.
+  S.fotosEnviadas = S.fotosEnviadas.filter((f) => f !== id);
+  await gravar('fotosEnviadas', S.fotosEnviadas);
+  guardarLeitura(alvo.placa, { temFoto: true });
+  mostrarCartao('verde', 'Foto guardada', alvo.placa, 'Ela vai junto no relatório da unidade.');
+};
+
 setInterval(() => {
-  const ocupado = !S.unidade || S.capturando || avisouFalha || !leitor.ativo || document.querySelector('dialog[open]');
+  const ocupado =
+    !S.unidade ||
+    S.capturando ||
+    avisouFalha ||
+    bloqueado ||
+    !leitor.ativo ||
+    !$('capturaTexto').hidden ||
+    document.querySelector('dialog[open]');
   if (ocupado || Date.now() - ultimaLeitura < FALHA_APOS_MS) return;
   avisouFalha = true;
   mostrarCartao('vermelho', 'Não foi possível ler', '— sem número —', 'Aproxime, ilumine ou digite o número.', {
-    acao: { rotulo: 'Digitar número', executar: abrirDigitar },
+    acao: { rotulo: 'Digitar ou ler o número', executar: () => abrirDigitar() },
   });
   sinal('vermelho');
 }, 1000);
 
-function abrirDigitar() {
+function abrirDigitar(candidatos = []) {
   if (!S.pacote || !S.unidade) return;
-  $('numeroDigitado').value = '';
+  $('numeroDigitado').value = candidatos[0]?.placa ?? '';
+  $('lerImpresso').hidden = !leitor.lerTexto;
+  $('erroDigitar').textContent = '';
+  // Do OCR: o mais provável já vem no campo; os outros viram botões para trocar com um toque.
+  $('candidatos').replaceChildren(
+    ...candidatos.slice(0, 6).map((c, i) => {
+      const chip = el('button', c.placa, i === 0 ? 'marcado' : '');
+      chip.type = 'button';
+      if (c.naBase) chip.append(el('small', ' na base'));
+      chip.onclick = () => {
+        $('numeroDigitado').value = c.placa;
+        $('candidatos')
+          .querySelectorAll('button')
+          .forEach((b) => b.classList.toggle('marcado', b === chip));
+      };
+      return chip;
+    }),
+  );
   $('dlgDigitar').showModal();
 }
-$('btnDigitar').onclick = abrirDigitar;
+$('btnDigitar').onclick = () => abrirDigitar();
+
+// ---------- Ler o número impresso (quando o código de barras está danificado) ----------
+$('lerImpresso').onclick = () => {
+  $('dlgDigitar').close();
+  $('card').hidden = true;
+  $('textoCaptura').textContent = 'Deixe o número impresso dentro da mira';
+  $('capturaTexto').hidden = false;
+};
+$('cancelaTexto').onclick = () => {
+  $('capturaTexto').hidden = true;
+  abrirDigitar();
+};
+$('lerAgora').onclick = async () => {
+  if (!leitor.lerTexto) return;
+  $('lerAgora').disabled = true;
+  $('textoCaptura').textContent = 'Lendo…';
+  try {
+    const linhas = await leitor.lerTexto();
+    const candidatos = candidatosDePlaca(linhas, (p) => S.indice.porPlaca.has(p));
+    if (!candidatos.length) {
+      $('textoCaptura').textContent = 'Não achei um número. Aproxime, ilumine e tente de novo.';
+      sinal('vermelho');
+      return;
+    }
+    $('capturaTexto').hidden = true;
+    sinal('verde');
+    abrirDigitar(candidatos);
+  } catch (erro) {
+    $('textoCaptura').textContent = erro.message;
+  } finally {
+    $('lerAgora').disabled = false;
+    ultimaLeitura = Date.now();
+    avisouFalha = false;
+  }
+};
 $('formDigitar').onsubmit = () => {
   const codigo = $('numeroDigitado').value.trim();
   if (codigo) conferir(codigo, true);
@@ -1005,9 +1190,7 @@ form.onchange = (evento) => {
 };
 
 // Reduz a foto para não pesar no celular nem na rede.
-$('foto').onchange = async (evento) => {
-  const arquivo = evento.target.files[0];
-  if (!arquivo) return;
+async function reduzirFoto(arquivo) {
   const imagem = await createImageBitmap(arquivo);
   const escala = Math.min(1, 1024 / Math.max(imagem.width, imagem.height));
   const tela = Object.assign(document.createElement('canvas'), {
@@ -1015,7 +1198,12 @@ $('foto').onchange = async (evento) => {
     height: Math.round(imagem.height * escala),
   });
   tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
-  S.fotoNova = tela.toDataURL('image/jpeg', 0.7);
+  return tela.toDataURL('image/jpeg', 0.7);
+}
+$('foto').onchange = async (evento) => {
+  const arquivo = evento.target.files[0];
+  if (!arquivo) return;
+  S.fotoNova = await reduzirFoto(arquivo);
   $('previaFoto').src = S.fotoNova;
   $('previaFoto').hidden = false;
   $('foto').closest('label').classList.remove('faltando');
@@ -1085,7 +1273,9 @@ form.onsubmit = async (evento) => {
   guardar(registro);
   ultimoCodigo = registro.placa;
   ultimoVisto = ultimaLeitura = Date.now();
-  mostrarCartao('azul', 'Item cadastrado', registro.placa, registro.descricao);
+  mostrarCartao('azul', 'Item cadastrado', registro.placa, registro.descricao, {
+    desfazer: () => guardar({ ...S.registros[registro.id], removido: true }),
+  });
   sinal('azul');
 };
 
@@ -1135,6 +1325,15 @@ function renderizarVistoria() {
   const feitos = unidade.conferidos.length + unidade.substituidos.length;
   $('nomeUnidade').textContent = `${unidade.codigo} ${unidade.nome}`;
   $('progresso').textContent = `${feitos} de ${unidade.total} conferidos`;
+  $('envioVistoria').textContent = `· ${textoDoEnvio()}`;
+  // Contador sobre a câmera: dá para ver o andamento sem tirar os olhos das placas.
+  // Unidade concluída: o que falta vira "não encontrado", mas continua faltando (como na aba Pendentes).
+  const faltam = unidade.pendentes.length + unidade.naoEncontrados.length;
+  $('contador').hidden = !unidade.total;
+  $('contadorFeitos').textContent = feitos;
+  $('contadorTotal').textContent = `/${unidade.total}`;
+  $('contadorFaltam').textContent = faltam ? `faltam ${faltam}` : 'nenhum pendente';
+  $('contador').classList.toggle('completo', !faltam);
   $('barraUnidade').style.width = `${unidade.total ? Math.round((feitos / unidade.total) * 100) : 0}%`;
   for (const botao of $('abas').children) botao.classList.toggle('ativa', botao.dataset.aba === S.aba);
   const termo = $('busca').value.trim().toLowerCase();
@@ -1183,18 +1382,285 @@ function renderizar() {
   else renderizarInicio();
 }
 
+// ---------- Envio automático ----------
+// Com internet e usuário conectado, o que for registrado vai sozinho ao Argos: a cada minuto,
+// 15 s depois da última leitura, quando a internet volta e quando o aplicativo volta à tela.
+const ENVIO_AUTOMATICO_MS = 60_000;
+const ESPERA_APOS_LEITURA_MS = 15_000;
+let erroDoEnvio = '';
+let envioTimer;
+
+function textoDoEnvio() {
+  const pendentes = naoEnviados();
+  const fotos = comFotoPendente().length;
+  if (envioEmCurso) return 'enviando…';
+  if (!pendentes && !fotos) return 'tudo enviado';
+  const partes = [pendentes && `${pendentes} a enviar`, fotos && `${fotos} foto${fotos > 1 ? 's' : ''}`].filter(Boolean);
+  if (!S.config.token) return `${partes.join(' e ')} · entre no Argos`;
+  return erroDoEnvio ? `${partes.join(' e ')} · sem conexão` : partes.join(' e ');
+}
+
+function agendarEnvio() {
+  clearTimeout(envioTimer);
+  envioTimer = setTimeout(enviarSozinho, ESPERA_APOS_LEITURA_MS);
+}
+
+async function enviarSozinho() {
+  const pendente = naoEnviados() > 0 || comFotoPendente().length > 0;
+  if (!pendente || !S.pacote || !S.config.token || !S.config.url || bloqueado || envioEmCurso) return;
+  if (navigator.onLine === false) {
+    erroDoEnvio = 'sem internet';
+    return renderizar();
+  }
+  const enviando = enviarUmaVez({ silencioso: true });
+  renderizar();
+  try {
+    await enviando;
+    erroDoEnvio = '';
+  } catch (erro) {
+    erroDoEnvio = erro.message;
+  }
+  renderizar();
+}
+setInterval(enviarSozinho, ENVIO_AUTOMATICO_MS);
+window.addEventListener('online', enviarSozinho);
+
+// ---------- Aviso de versão nova ----------
+let infoApp = { version: '', build: '0' };
+let versaoNova = null;
+
+async function conferirVersao() {
+  if (!S.config.url || !Capacitor.isNativePlatform()) return;
+  try {
+    const v = await requisitar(S.config.url, '/api/celular/versao', {}, 10000);
+    versaoNova = Number.isInteger(v.codigo) && v.codigo > Number(infoApp.build) ? v : null;
+  } catch {
+    return; // sem internet: confere de novo depois
+  }
+  $('avisoVersao').hidden = !versaoNova;
+  if (versaoNova) {
+    const mb = versaoNova.tamanho ? ` (${Math.round(versaoNova.tamanho / 1048576)} MB)` : '';
+    $('avisoVersaoTexto').textContent =
+      `Versão ${versaoNova.versao}${mb}. Instale por cima: nada do celular se perde. Você tem a ${infoApp.version}.`;
+  }
+}
+$('btnAtualizar').onclick = async () => {
+  if (!versaoNova) return;
+  if (naoEnviados() > 0 && S.config.token) await enviarSozinho(); // antes, manda o que der
+  await Browser.open({ url: new URL(versaoNova.url, S.config.url).href });
+};
+
+// ---------- Alto contraste ----------
+function aplicarContraste() {
+  document.documentElement.classList.toggle('contraste', Boolean(S.config.contraste));
+  document.querySelector('meta[name=theme-color]').content = S.config.contraste ? '#000000' : '#082045';
+}
+function alternarContraste() {
+  S.config.contraste = !S.config.contraste;
+  salvarConfig();
+  aplicarContraste();
+}
+
+// ---------- Resumo do dia ----------
+function abrirResumo() {
+  const caixa = $('resumoConteudo');
+  if (!S.pacote) {
+    caixa.replaceChildren(el('p', 'Nenhuma vistoria neste celular.', 'suave'));
+    return $('dlgResumo').showModal();
+  }
+  const r = resumoDoDia(S.registros, { indice: S.indice, aparelho: S.config.aparelho, locais: S.indice.locais });
+  const hora = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const cabeca = el(
+    'p',
+    r.inicio
+      ? `${S.config.dupla || 'Dupla'} · hoje, das ${hora(r.inicio)} às ${hora(r.fim)}`
+      : `${S.config.dupla || 'Dupla'} · nada registrado hoje ainda`,
+    'suave',
+  );
+  const numeros = el('div', '', 'resumo-numeros');
+  for (const [valor, um, varios, cor] of [
+    [r.leituras, 'placa lida', 'placas lidas', ''],
+    [r.conferidos, 'conferida', 'conferidas', 'verde'],
+    [r.outraUnidade, 'de outra unidade', 'de outra unidade', 'amarelo'],
+    [r.semCadastro, 'sem cadastro', 'sem cadastro', 'azul'],
+    [r.novos, 'item novo', 'itens novos', 'azul'],
+    [r.substituidas, 'placa trocada', 'placas trocadas', ''],
+    [r.estados, 'estado informado', 'estados informados', ''],
+    [r.fotos, 'foto', 'fotos', ''],
+    [r.concluidas, 'unidade concluída', 'unidades concluídas', 'verde'],
+  ]) {
+    const d = el('div', '', cor);
+    d.append(el('strong', valor.toLocaleString('pt-BR')), el('span', valor === 1 ? um : varios));
+    numeros.append(d);
+  }
+  const lista = el('ul', '', 'lista resumo-unidades');
+  for (const u of r.unidades) {
+    const li = el('li');
+    const texto = el('div');
+    const partes = [
+      `${u.leituras} lida${u.leituras === 1 ? '' : 's'}`,
+      u.cadastros && `${u.cadastros} cadastrado${u.cadastros === 1 ? '' : 's'}`,
+      u.situacao === 'concluida' && 'concluída',
+      u.situacao === 'parte' && 'parte concluída',
+    ].filter(Boolean);
+    texto.append(el('strong', `${u.codigo} ${u.nome}`), el('span', partes.join(' · ')));
+    li.append(texto);
+    lista.append(li);
+  }
+  const envio = el('p', `Envio ao Argos: ${textoDoEnvio()}.`, 'suave');
+  caixa.replaceChildren(cabeca, numeros, ...(r.unidades.length ? [el('h3', 'Unidades de hoje'), lista] : []), envio);
+  $('dlgResumo').showModal();
+}
+
+// ---------- PIN de bloqueio ----------
+const BLOQUEAR_APOS_MS = 2 * 60_000;
+let bloqueado = false;
+let saiuEm = 0;
+let paraReabrir = [];
+
+function bloquear() {
+  if (!S.config.pin || bloqueado) return;
+  bloqueado = true;
+  // As janelas abertas ficariam por cima do bloqueio: fecham e voltam depois (o que foi digitado continua).
+  paraReabrir = [...document.querySelectorAll('dialog[open]')].filter((d) => !['dlgConfirmar', 'dlgConcluir'].includes(d.id));
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  $('pinDigitado').value = '';
+  $('erroDesbloquear').textContent = '';
+  $('bloqueioQuem').textContent = S.config.usuario
+    ? `Conectado como ${S.config.usuario.nome}`
+    : 'Digite o PIN para continuar';
+  $('telaBloqueio').hidden = false;
+  document.documentElement.classList.add('bloqueado');
+  $('pinDigitado').focus();
+}
+function desbloquear() {
+  bloqueado = false;
+  $('telaBloqueio').hidden = true;
+  document.documentElement.classList.remove('bloqueado');
+  for (const d of paraReabrir) if (!d.open) d.showModal();
+  paraReabrir = [];
+  ultimaLeitura = Date.now();
+  enviarSozinho();
+}
+
+$('formDesbloquear').onsubmit = async (evento) => {
+  evento.preventDefault();
+  const espera = S.config.pinEsperaAte - Date.now();
+  if (espera > 0) {
+    $('erroDesbloquear').textContent = `Muitas tentativas. Tente de novo em ${Math.ceil(espera / 1000)} s.`;
+    return;
+  }
+  $('btnDesbloquear').disabled = true;
+  try {
+    if (await conferirPin($('pinDigitado').value, S.config.pin)) {
+      S.config.pinErros = 0;
+      S.config.pinEsperaAte = 0;
+      await salvarConfig();
+      desbloquear();
+      return;
+    }
+    S.config.pinErros++;
+    S.config.pinEsperaAte = Date.now() + esperaAposErros(S.config.pinErros);
+    await salvarConfig();
+    $('pinDigitado').value = '';
+    const novaEspera = esperaAposErros(S.config.pinErros);
+    $('erroDesbloquear').textContent = novaEspera
+      ? `PIN errado. Espere ${Math.ceil(novaEspera / 1000)} s para tentar de novo.`
+      : 'PIN errado.';
+  } finally {
+    $('btnDesbloquear').disabled = false;
+  }
+};
+
+// Esqueceu: tira o PIN, mas também tira o usuário deste celular. Assim quem pegar o aparelho
+// não envia nada em nome da pessoa; os registros ficam guardados até alguém entrar de novo.
+$('esqueciPin').onclick = async () => {
+  const sim = await confirmar({
+    titulo: 'Esqueceu o PIN?',
+    texto:
+      'Para tirar o PIN, o Argos sai do seu usuário neste celular. O que ainda não foi enviado continua guardado; ' +
+      'depois entre de novo com usuário e senha para enviar.',
+    rotulo: 'Tirar o PIN e sair',
+    simbolo: 'right-from-bracket',
+  });
+  if (!sim) return;
+  try {
+    await pedir('/sair', { method: 'POST', body: '{}' });
+  } catch {
+    // Sem internet: o token some daqui de qualquer jeito.
+  }
+  Object.assign(S.config, { token: '', usuario: null, pin: null, pinErros: 0, pinEsperaAte: 0 });
+  await salvarConfig();
+  desbloquear();
+  renderizar();
+};
+
+function abrirPin() {
+  $('pinTitulo').textContent = S.config.pin ? 'Trocar o PIN' : 'Criar PIN de bloqueio';
+  $('pinNovo').value = $('pinNovo2').value = '';
+  $('erroPin').textContent = '';
+  $('removerPin').hidden = !S.config.pin;
+  $('dlgPin').showModal();
+  $('pinNovo').focus();
+}
+$('formPin').onsubmit = async (evento) => {
+  evento.preventDefault();
+  const pin = $('pinNovo').value;
+  if (!PIN_VALIDO.test(pin)) return void ($('erroPin').textContent = 'Use de 4 a 8 números.');
+  if (pin !== $('pinNovo2').value) return void ($('erroPin').textContent = 'Os dois PINs não são iguais.');
+  if (/^(\d)\1+$/.test(pin) || '0123456789'.includes(pin) || '9876543210'.includes(pin))
+    return void ($('erroPin').textContent = 'PIN fácil demais (como 1111 ou 1234). Escolha outro.');
+  S.config.pin = await criarPin(pin);
+  S.config.pinErros = 0;
+  await salvarConfig();
+  $('dlgPin').close();
+  mostrarAviso('PIN salvo. O Argos vai pedir o PIN ao abrir.');
+};
+$('removerPin').onclick = async () => {
+  S.config.pin = null;
+  await salvarConfig();
+  $('dlgPin').close();
+  mostrarAviso('PIN removido.');
+};
+
 // ---------- Início do aplicativo ----------
 
 await carregar();
+aplicarContraste();
+bloquear();
 $('dupla').value = S.config.dupla;
 $('faixaDe').value = S.config.faixaDe;
 $('faixaAte').value = S.config.faixaAte;
 renderizar();
-if (window.__argosTeste) window.__argos = { S, conferir, leitor, confirmar };
+if (window.__argosTeste) window.__argos = { S, conferir, leitor, confirmar, candidatosDePlaca };
+
+App.getInfo()
+  .then((info) => {
+    infoApp = info;
+    $('versaoApp').textContent = `Argos · versão ${info.version}`;
+  })
+  .catch(() => {
+    $('versaoApp').textContent = 'Argos · versão web';
+  })
+  .finally(() => {
+    conferirVersao();
+    enviarSozinho();
+  });
+
+// Fora do aplicativo por mais de 2 minutos: pede o PIN de novo. Ao voltar, envia e confere a versão.
+App.addListener('appStateChange', ({ isActive }) => {
+  if (!isActive) {
+    saiuEm = Date.now();
+    return;
+  }
+  if (saiuEm && Date.now() - saiuEm > BLOQUEAR_APOS_MS) bloquear();
+  enviarSozinho();
+  conferirVersao();
+}).catch(() => {});
 
 // ---------- Botão voltar do Android ----------
 // Volta um passo dentro do aplicativo: fecha a janela aberta, o menu, a leitura ou a unidade.
-// Só na tela inicial o aplicativo vai para segundo plano.
+// Só na tela inicial (ou bloqueado) o aplicativo vai para segundo plano.
 App.addListener('backButton', async () => {
   const janelas = [...document.querySelectorAll('dialog[open]')];
   const janela = janelas.at(-1);
@@ -1203,8 +1669,10 @@ App.addListener('backButton', async () => {
     if (janela.dispatchEvent(cancelar)) janela.close();
     return;
   }
+  if (bloqueado) return App.minimizeApp();
   if (!$('gaveta').hidden) return fecharGaveta();
   if (!$('captura').hidden) return $('cancelaCaptura').onclick();
+  if (!$('capturaTexto').hidden) return $('cancelaTexto').onclick();
   if (!$('telaQr').hidden) return fecharQr();
   if (!$('telaVistoria').hidden) return sairDaUnidade();
   App.minimizeApp();

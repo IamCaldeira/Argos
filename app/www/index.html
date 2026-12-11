@@ -31,7 +31,7 @@
         <div class="gaveta-lista" id="gavetaLista"></div>
         <div class="gaveta-rodape">
           <img src="brasao.png" alt="Brasão do Município de Caldeira de Minas" width="34" height="35" />
-          <span><strong>Prefeitura Municipal de Caldeira de Minas</strong>Argos · versão 0.2</span>
+          <span><strong>Prefeitura Municipal de Caldeira de Minas</strong><span id="versaoApp">Argos</span></span>
         </div>
       </nav>
     </div>
@@ -50,6 +50,11 @@
       </header>
 
       <main class="conteudo">
+        <div class="aviso-versao" id="avisoVersao" role="status" hidden>
+          <i class="fa-solid fa-circle-arrow-up" aria-hidden="true"></i>
+          <p><strong>Nova versão do Argos</strong><span id="avisoVersaoTexto"></span></p>
+          <button id="btnAtualizar" type="button" class="primario">Atualizar</button>
+        </div>
         <section class="cartao" id="estado"></section>
         <div class="grade">
           <button id="btnSincronizar" class="acao primario" type="button">
@@ -119,7 +124,9 @@
         <button id="btnVoltar" class="barra-btn" type="button" aria-label="Voltar">
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
         </button>
-        <div class="barra-titulo"><strong id="nomeUnidade"></strong><span id="progresso"></span></div>
+        <div class="barra-titulo">
+          <strong id="nomeUnidade"></strong><span><span id="progresso"></span> <span id="envioVistoria"></span></span>
+        </div>
         <button id="btnConcluir" class="barra-acao" type="button">
           <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Concluir
         </button>
@@ -128,6 +135,10 @@
       <div class="janela" id="janela">
         <video id="video" playsinline muted></video>
         <div class="mira"></div>
+        <button id="contador" type="button" class="contador" hidden aria-label="Ver os bens que faltam">
+          <strong id="contadorFeitos"></strong><span id="contadorTotal"></span><small id="contadorFaltam"></small>
+        </button>
+        <span id="zoomRotulo" class="zoom-rotulo" hidden></span>
         <button id="btnCamera" type="button" class="primario centro" hidden>
           <i class="fa-solid fa-camera" aria-hidden="true"></i> Ligar câmera
         </button>
@@ -140,10 +151,27 @@
             <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar
           </button>
         </div>
+        <div class="captura captura-texto" id="capturaTexto" hidden>
+          <span id="textoCaptura" role="status">Deixe o número impresso dentro da mira</span>
+          <div class="grade">
+            <button id="cancelaTexto" type="button">
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar</button
+            ><button id="lerAgora" type="button" class="primario">
+              <i class="fa-solid fa-font" aria-hidden="true"></i> Ler número
+            </button>
+          </div>
+        </div>
         <div class="card" id="card" role="status" aria-live="assertive" hidden>
           <span id="cardTitulo"></span><strong id="cardCodigo"></strong><span id="cardDetalhe"></span>
           <div id="cardEstados" class="chips"></div>
-          <button id="cardAcao" type="button" hidden></button>
+          <div class="card-botoes">
+            <button id="cardAcao" type="button" hidden></button
+            ><button id="cardFoto" type="button" hidden>
+              <i class="fa-solid fa-camera" aria-hidden="true"></i> Foto do estado</button
+            ><button id="cardDesfazer" type="button" class="desfazer" hidden>
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Desfazer
+            </button>
+          </div>
         </div>
       </div>
       <div class="painel">
@@ -199,6 +227,11 @@
           ><span>Número da placa</span>
           <input id="numeroDigitado" inputmode="text" autocomplete="off" autocapitalize="characters" required
         /></label>
+        <button type="button" id="lerImpresso" hidden>
+          <i class="fa-solid fa-font" aria-hidden="true"></i> Ler o número impresso na placa
+        </button>
+        <div class="chips candidatos" id="candidatos"></div>
+        <p class="erro" id="erroDigitar" role="alert"></p>
         <div class="grade">
           <button type="button" data-fechar><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
           ><button class="primario"><i class="fa-solid fa-check" aria-hidden="true"></i> Conferir</button>
@@ -343,6 +376,58 @@
         </div>
       </form>
     </dialog>
+
+    <!-- Foto de um bem em mau estado (fora dos diálogos: abre a câmera do aparelho) -->
+    <input type="file" id="fotoEstado" accept="image/*" capture="environment" hidden />
+
+    <dialog id="dlgResumo">
+      <form method="dialog">
+        <h2><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Resumo do dia</h2>
+        <div id="resumoConteudo"></div>
+        <button class="primario">Fechar</button>
+      </form>
+    </dialog>
+
+    <dialog id="dlgPin">
+      <form id="formPin" novalidate>
+        <h2 id="pinTitulo">PIN de bloqueio</h2>
+        <p class="suave">
+          O Argos pede o PIN ao abrir e ao voltar depois de 2 minutos fora. Use de 4 a 8 números que só a dupla saiba.
+        </p>
+        <label class="campo"
+          ><span>Novo PIN</span>
+          <input id="pinNovo" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"
+        /></label>
+        <label class="campo"
+          ><span>Repita o PIN</span>
+          <input id="pinNovo2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"
+        /></label>
+        <p class="erro" id="erroPin" role="alert"></p>
+        <button type="button" id="removerPin" class="link perigo-texto" hidden>
+          <i class="fa-solid fa-lock-open" aria-hidden="true"></i> Remover o PIN
+        </button>
+        <div class="grade">
+          <button type="button" data-fechar><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar</button
+          ><button class="primario"><i class="fa-solid fa-lock" aria-hidden="true"></i> Salvar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Bloqueio por PIN: cobre tudo, inclusive a câmera -->
+    <div id="telaBloqueio" class="tela-bloqueio" hidden>
+      <form id="formDesbloquear" novalidate>
+        <span class="marca-icone"><img src="icone.svg" alt="" width="44" height="44" /></span>
+        <h2>Argos bloqueado</h2>
+        <p class="suave" id="bloqueioQuem"></p>
+        <label class="campo"
+          ><span>PIN</span>
+          <input id="pinDigitado" type="password" inputmode="numeric" autocomplete="off" maxlength="8"
+        /></label>
+        <p class="erro" id="erroDesbloquear" role="alert"></p>
+        <button class="primario" id="btnDesbloquear"><i class="fa-solid fa-lock-open" aria-hidden="true"></i> Desbloquear</button>
+        <button type="button" id="esqueciPin" class="link">Esqueci o PIN</button>
+      </form>
+    </div>
 
     <script src="zxing.js"></script>
     <script type="module" src="app.js"></script>

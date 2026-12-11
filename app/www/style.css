@@ -1055,3 +1055,285 @@ input[type='checkbox'] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Câmera: contador, zoom, leitura do número impresso ---------- */
+.janela {
+  touch-action: none; /* a pinça dá zoom na câmera, não na página */
+}
+.contador {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.6rem;
+  z-index: 1;
+  min-height: 44px;
+  padding: 0.25rem 0.7rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 0 0.1rem;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(15 23 42 / 0.68);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.contador strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.contador span {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+.contador small {
+  grid-column: 1 / -1;
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.9;
+  text-align: left;
+}
+.contador.completo {
+  background: rgb(21 128 61 / 0.9);
+}
+.zoom-rotulo {
+  position: absolute;
+  left: 50%;
+  top: 0.8rem;
+  transform: translateX(-50%);
+  padding: 0.2rem 0.7rem;
+  border-radius: 99px;
+  background: rgb(15 23 42 / 0.7);
+  color: #fff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 1;
+}
+.captura-texto {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.6rem;
+  text-align: center;
+}
+.captura-texto .grade button {
+  margin: 0;
+}
+.candidatos:empty {
+  display: none;
+}
+.candidatos {
+  justify-content: flex-start;
+}
+.candidatos button small {
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+/* ---------- Card: desfazer e foto ---------- */
+.card-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.card-botoes:not(:has(button:not([hidden]))) {
+  display: none;
+}
+.card .desfazer {
+  background: rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  color: #fff;
+}
+.card.amarelo .desfazer {
+  background: rgb(0 0 0 / 0.08);
+  border-color: rgb(23 32 42 / 0.5);
+  color: #17202a;
+}
+.card.cinza {
+  background: #334155;
+}
+
+/* ---------- Aviso de versão nova ---------- */
+.aviso-versao {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: #eef4ff;
+  border: 1px solid #bcd0fb;
+}
+.aviso-versao > i {
+  font-size: 1.5rem;
+  color: var(--primaria);
+}
+.aviso-versao p {
+  margin: 0;
+  flex: 1;
+  display: grid;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+.aviso-versao strong {
+  color: var(--texto);
+  font-size: 0.95rem;
+}
+.aviso-versao button {
+  min-height: 42px;
+  padding: 0.3rem 0.9rem;
+}
+
+/* ---------- Resumo do dia ---------- */
+.resumo-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+  margin: 0.6rem 0;
+}
+.resumo-numeros div {
+  display: grid;
+  padding: 0.5rem 0.55rem;
+  border-radius: 10px;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-top: 3px solid var(--borda-forte);
+}
+.resumo-numeros div.verde {
+  border-top-color: var(--verde);
+}
+.resumo-numeros div.amarelo {
+  border-top-color: var(--amarelo);
+}
+.resumo-numeros div.azul {
+  border-top-color: var(--azul);
+}
+.resumo-numeros strong {
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.resumo-numeros span {
+  font-size: 0.7rem;
+  color: var(--texto-suave);
+  line-height: 1.2;
+}
+#dlgResumo h3 {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+.resumo-unidades {
+  max-height: 32dvh;
+  overflow-y: auto;
+  margin-bottom: 0.6rem;
+}
+
+/* ---------- Bloqueio por PIN ---------- */
+.tela-bloqueio {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--marca);
+}
+.tela-bloqueio form {
+  width: min(100%, 360px);
+  display: grid;
+  gap: 0.7rem;
+  justify-items: center;
+  padding: 1.4rem;
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
+}
+.tela-bloqueio h2 {
+  font-size: 1.2rem;
+}
+.tela-bloqueio p {
+  margin: 0;
+}
+.tela-bloqueio .campo,
+.tela-bloqueio button.primario {
+  width: 100%;
+}
+.tela-bloqueio input {
+  text-align: center;
+  font-size: 1.6rem;
+  letter-spacing: 0.4em;
+}
+.tela-bloqueio .link {
+  justify-content: center;
+}
+/* Bloqueado: a câmera nativa fica atrás da página; a página volta a ser opaca. */
+html.bloqueado,
+html.bloqueado body {
+  background: var(--marca) !important;
+}
+.perigo-texto {
+  color: var(--vermelho);
+}
+
+/* ---------- Alto contraste (para o sol) ---------- */
+html.contraste {
+  --texto: #000;
+  --texto-suave: #1e293b;
+  --borda: #475569;
+  --borda-forte: #0f172a;
+  --fundo: #fff;
+  --primaria: #0033cc;
+  --verde: #006b1f;
+  --vermelho: #a00000;
+  --azul: #0033cc;
+  --amarelo: #ffc400;
+}
+html.contraste body {
+  font-size: 17px;
+}
+html.contraste .card {
+  padding: 0.9rem;
+  border: 3px solid #000;
+}
+html.contraste .card span {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+html.contraste .card strong {
+  font-size: 2.6rem;
+}
+html.contraste .mira {
+  border-width: 5px;
+  border-color: #ffeb3b;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.4);
+}
+html.contraste button,
+html.contraste .botao,
+html.contraste input,
+html.contraste select,
+html.contraste textarea {
+  border-width: 2px;
+  font-weight: 700;
+  min-height: 54px;
+}
+html.contraste .lista li {
+  border-width: 2px;
+  border-left-width: 8px;
+}
+html.contraste .lista li span,
+html.contraste .suave {
+  color: #1e293b;
+  font-weight: 600;
+}
+html.contraste .contador {
+  background: #000;
+  border: 2px solid #fff;
+  min-height: 0;
+}
+html.contraste .chips button {
+  min-height: 40px;
+  padding: 0.2rem 0.75rem;
+  border-radius: 99px;
+}
+html.contraste .card-botoes button {
+  min-height: 46px;
+}

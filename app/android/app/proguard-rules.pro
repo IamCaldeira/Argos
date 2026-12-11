@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Plugins próprios do Argos (o Capacitor os encontra por reflexão).
+-keep class br.gov.mg.caldeirademinas.argos.** { *; }
