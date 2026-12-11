@@ -651,12 +651,14 @@ async function refresh() {
     $('routePdf').href = `/api/inventarios/${open.id}/roteiro.pdf`;
   }
   const inventories = panel.inventarios;
+  // Na primeira vez, "Anterior" já vem no inventário anterior ao mais recente; depois, mantém a escolha.
+  const primeiraVez = !$('cmpA').options.length;
   for (const select of [$('cmpA'), $('cmpB')]) {
     const keep = select.value;
     select.replaceChildren(...inventories.map((i) => option(i.id, `${i.nome}${i.encerrado ? '' : ' (aberto)'}`)));
     if (inventories.some((i) => i.id === keep)) select.value = keep;
   }
-  if (!$('cmpA').value && inventories[1]) $('cmpA').value = inventories[1].id;
+  if (primeiraVez && inventories[1]) $('cmpA').value = inventories[1].id;
 }
 
 $('compare').onclick = async () => {
