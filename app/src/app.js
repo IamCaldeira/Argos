@@ -2,6 +2,7 @@ import './abertura.js';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { App } from '@capacitor/app';
 import { classificar, validarCadastro, juntar, apurar, indexar, normalizar, ESTADOS } from '../../comum/regras.js';
 import { ler, gravar } from './armazenamento.js';
 import { criarLeitor } from './leitor.js';
@@ -786,7 +787,7 @@ function mostrarCartao(cor, titulo, codigo, detalhe, { acao, estados } = {}) {
       () => {
         $('card').hidden = true;
       },
-      estados ? 7000 : 4000,
+      estados ? 10000 : 7000,
     );
 }
 
@@ -976,6 +977,7 @@ function abrirItem(placa = '') {
   form.reset();
   S.fotoNova = null;
   $('previaFoto').hidden = true;
+  $('foto').closest('label').classList.remove('faltando');
   $('camposAntigo').hidden = true;
   $('erroItem').textContent = '';
   campo('placa').value = placa;
@@ -1016,6 +1018,8 @@ $('foto').onchange = async (evento) => {
   S.fotoNova = tela.toDataURL('image/jpeg', 0.7);
   $('previaFoto').src = S.fotoNova;
   $('previaFoto').hidden = false;
+  $('foto').closest('label').classList.remove('faltando');
+  if ($('erroItem').textContent.startsWith('Tire uma foto')) $('erroItem').textContent = '';
 };
 
 $('lerPlaca').onclick = async () => {
@@ -1053,6 +1057,11 @@ form.onsubmit = async (evento) => {
     }))
   )
     return;
+  if (!S.fotoNova) {
+    $('erroItem').textContent = 'Tire uma foto do item antes de salvar.';
+    $('foto').closest('label').classList.add('faltando');
+    return;
+  }
   let registro;
   try {
     registro = validarCadastro(
@@ -1182,3 +1191,21 @@ $('faixaDe').value = S.config.faixaDe;
 $('faixaAte').value = S.config.faixaAte;
 renderizar();
 if (window.__argosTeste) window.__argos = { S, conferir, leitor, confirmar };
+
+// ---------- Botão voltar do Android ----------
+// Volta um passo dentro do aplicativo: fecha a janela aberta, o menu, a leitura ou a unidade.
+// Só na tela inicial o aplicativo vai para segundo plano.
+App.addListener('backButton', async () => {
+  const janelas = [...document.querySelectorAll('dialog[open]')];
+  const janela = janelas.at(-1);
+  if (janela) {
+    const cancelar = new Event('cancel', { cancelable: true });
+    if (janela.dispatchEvent(cancelar)) janela.close();
+    return;
+  }
+  if (!$('gaveta').hidden) return fecharGaveta();
+  if (!$('captura').hidden) return $('cancelaCaptura').onclick();
+  if (!$('telaQr').hidden) return fecharQr();
+  if (!$('telaVistoria').hidden) return sairDaUnidade();
+  App.minimizeApp();
+}).catch(() => {}); // no navegador não há botão voltar

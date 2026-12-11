@@ -109,6 +109,11 @@ button:active,
 .botao:active {
   transform: scale(0.97);
 }
+.botao.faltando {
+  border-color: var(--vermelho);
+  color: var(--vermelho);
+  box-shadow: 0 0 0 3px rgb(185 28 28 / 0.15);
+}
 button:disabled {
   opacity: 0.55;
 }
