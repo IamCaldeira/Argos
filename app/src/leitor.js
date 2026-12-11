@@ -1,5 +1,5 @@
 // Leitor de códigos de barras. No aplicativo usa o ML Kit (nativo); no navegador, o ZXing (reserva e testes).
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { BarcodeScanner, BarcodeFormat } from '@capacitor-mlkit/barcode-scanning';
 
 const FORMATOS_PLACA = ['Code128', 'Code39', 'Code93', 'ITF', 'Codabar', 'EAN13', 'EAN8'];
@@ -14,6 +14,9 @@ const FORMATOS_ML = [
 ];
 
 export const nativo = Capacitor.isNativePlatform();
+
+// Plugin do próprio aplicativo (FocoPlugin.java): foca a câmera no ponto tocado.
+const Foco = registerPlugin('Foco');
 
 // A câmera nativa enxerga a tela inteira. Fica só com o código cujo centro está dentro da mira
 // (com uma folga pequena) e, havendo mais de um, com o mais perto do centro dela.
@@ -40,6 +43,7 @@ export function maisPertoDaMira(codigos, mira, escala = window.devicePixelRatio 
 export function criarLeitor() {
   let parar = async () => {};
   let lanterna = async () => {};
+  let focar = async () => {};
   let ativo = false;
 
   // modo: 'placa' ou 'qr'. video: elemento usado só no navegador. mira: retângulo da tela onde a placa deve estar.
@@ -75,6 +79,7 @@ export function criarLeitor() {
     };
     await BarcodeScanner.startScan({ formats: modo === 'qr' ? [BarcodeFormat.QrCode] : FORMATOS_ML, autoZoom: true });
     lanterna = async () => BarcodeScanner.toggleTorch();
+    focar = async (x, y) => Foco.focar({ x, y, largura: window.innerWidth, altura: window.innerHeight });
     const { available } = await BarcodeScanner.isTorchAvailable().catch(() => ({ available: false }));
     return { lanterna: available };
   }
@@ -130,12 +135,20 @@ export function criarLeitor() {
       video.srcObject = null;
     };
     lanterna = async () => faixa.applyConstraints({ advanced: [{ torch: !faixa.getSettings().torch }] });
+    focar = async (x, y) => {
+      // Navegadores que aceitam ponto de foco (Chrome no Android); nos outros, não faz nada.
+      if (!faixa.getCapabilities?.().focusMode?.includes('single-shot')) return;
+      const r = video.getBoundingClientRect();
+      const ponto = { x: (x - r.left) / r.width, y: (y - r.top) / r.height };
+      await faixa.applyConstraints({ advanced: [{ focusMode: 'single-shot', pointsOfInterest: [ponto] }] });
+    };
     return { lanterna: Boolean(faixa.getCapabilities?.().torch) };
   }
 
   async function pararTudo() {
     if (!ativo) return;
     ativo = false;
+    focar = async () => {};
     await parar();
   }
 
@@ -143,6 +156,7 @@ export function criarLeitor() {
     iniciar,
     parar: pararTudo,
     lanterna: () => lanterna(),
+    focar: (x, y) => focar(x, y),
     get ativo() {
       return ativo;
     },

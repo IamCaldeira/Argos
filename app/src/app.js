@@ -753,6 +753,21 @@ async function ligarCamera() {
 }
 $('btnCamera').onclick = ligarCamera;
 $('btnLanterna').onclick = () => leitor.lanterna();
+
+// Toque na imagem da câmera: foca naquele ponto e mostra um anel onde tocou.
+$('janela').addEventListener('click', (e) => {
+  if (!leitor.ativo || e.target.closest('button')) return;
+  const janela = $('janela');
+  const r = janela.getBoundingClientRect();
+  const anel = document.createElement('span');
+  anel.className = 'anel-foco';
+  anel.style.left = `${e.clientX - r.left}px`;
+  anel.style.top = `${e.clientY - r.top}px`;
+  janela.querySelector('.anel-foco')?.remove();
+  janela.append(anel);
+  anel.addEventListener('animationend', () => anel.remove());
+  leitor.focar(e.clientX, e.clientY).catch((erro) => console.warn('Foco:', erro.message ?? erro));
+});
 $('btnVoltar').onclick = sairDaUnidade;
 
 function mostrarCartao(cor, titulo, codigo, detalhe, { acao, estados } = {}) {
