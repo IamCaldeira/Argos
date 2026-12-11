@@ -1,14 +1,20 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="marca/argos-animada-escura.svg" />
-    <img src="marca/argos-animada.svg" width="420" alt="Argos: vistoria patrimonial" />
-  </picture>
+  <img src="docs/readme/cabecalho.svg" alt="Argos: cem olhos, sem perdas. Vistoria patrimonial de bens móveis." width="100%">
 </p>
 
-<h1 align="center">Argos</h1>
-<p align="center"><em>Cem olhos, sem perdas</em></p>
+# Argos
 
-## Por que ele existe
+**Cem olhos, sem perdas.** Vistoria patrimonial de bens móveis da prefeitura, com leitura das plaquetas pela câmera do celular.
+
+A dupla lê a plaqueta e o aparelho responde na hora se o bem confere com a unidade. No fim do dia, o Argos devolve um roteiro pronto para o lançamento no sistema patrimonial. Nada é escrito à mão, então nada precisa ser passado a limpo.
+
+![Painel do Argos com o andamento do inventário, as unidades e os lançamentos](docs/capturas/site-02-painel.png)
+
+> As capturas usam dados fictícios, criados só para demonstração por [demo/gerar-demo.mjs](demo/gerar-demo.mjs): unidades, bens, placas e pessoas não existem.
+
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-01.svg" height="34" align="top" alt="01"> Por que ele existe
 
 Na mitologia grega, Argos Panoptes era o guardião de cem olhos, e dormia com alguns deles sempre abertos. O nome serve bem para quem cuida do patrimônio de uma prefeitura.
 
@@ -18,17 +24,92 @@ O trabalho de verdade começa quando a dupla volta. É preciso passar a limpo o 
 
 Um erro de digitação nessa cadeia pode transformar um bem encontrado em um bem "não localizado", e um bem que só mudou de sala vira uma divergência a investigar no ano seguinte.
 
-O Argos nasceu para trocar esse caderno por um aplicativo. A dupla lê a plaqueta com a câmera do celular, e o aparelho responde na hora: verde quando o bem confere com a unidade, amarelo quando ele pertence a outro local, vermelho quando não foi possível ler. Placa nova e substituição de placa se registram ali mesmo, no lugar onde o bem está. Nada precisa ser passado a limpo, porque nada foi escrito à mão. No fim do dia, os dados voltam para o computador, que gera um roteiro organizado para o lançamento no sistema patrimonial, com as transferências, os cadastros novos, as substituições e os bens reencontrados já separados.
+O Argos nasceu para trocar esse caderno por um aplicativo. Placa nova e substituição de placa se registram ali mesmo, no lugar onde o bem está. No fim do dia, os dados voltam para o computador, que gera um roteiro organizado para o lançamento no sistema patrimonial, com as transferências, os cadastros novos, as substituições e os bens reencontrados já separados.
 
 Não troca o trabalho de quem faz a vistoria. Tira dele a parte que mais cansa e mais erra, que é copiar.
 
-## Como funciona
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-02.svg" height="34" align="top" alt="02"> Como funciona
+
+<img src="docs/readme/fluxo.svg" alt="Como a vistoria anda: baixe a base, leia as placas, envie ao Argos, lance e relate" width="100%">
 
 A base de bens da prefeitura inteira fica no servidor do Argos, acessado pelo site. Antes de sair, a pessoa entra no aplicativo com o próprio usuário e baixa a base, e a partir daí a vistoria acontece sem precisar de internet. Quando a dupla volta, o celular envia o que foi lido, e o Argos apura tudo: o que foi conferido, o que está pendente, o que veio de outra unidade, o que é novo e o que foi substituído.
 
 Quando uma unidade é vistoriada por mais de uma dupla, os dados se juntam no servidor, e cada leitura guarda quem a fez e quando.
 
-## No servidor (produção)
+<img src="docs/readme/cores.svg" alt="O que o celular responde: verde confere, azul placa nova, amarelo outra unidade, vermelho não lido" width="100%">
+
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-03.svg" height="34" align="top" alt="03"> Recursos
+
+<img src="docs/readme/recursos.svg" alt="Recursos do Argos, detalhados na lista abaixo" width="100%">
+
+<details>
+<summary>Ver os recursos em texto</summary>
+
+- **Sem internet:** a base vai no celular e a vistoria segue sem sinal.
+- **Leitura pela câmera:** toque para focar, pinça para dar zoom, uma placa por vez.
+- **Número impresso:** com o código de barras riscado, o aplicativo lê o número e sugere as placas que existem na base.
+- **Desfazer e resumo do dia:** corrige uma leitura errada e mostra o que a dupla fez hoje.
+- **Foto do estado:** bens regulares ou péssimos ganham foto, que sai no relatório da unidade.
+- **Várias duplas:** as leituras se juntam no servidor, com quem leu e quando.
+- **Envio automático:** com sinal, o que foi registrado vai sozinho ao Argos.
+- **Roteiro de lançamento:** transferências, cadastros novos, substituições e reencontrados já separados.
+- **Relatórios:** PDF e Excel por unidade e do inventário inteiro.
+- **Comparar inventários:** o que foi recuperado, o que sumiu e o que mudou de unidade.
+- **Acesso seguro:** perfis, verificação em duas etapas e PIN de bloqueio no celular.
+- **Servidor próprio:** Docker, HTTPS automático e backup diário cifrado.
+
+</details>
+
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-04.svg" height="34" align="top" alt="04"> Telas do sistema
+
+### No site
+
+**Inventário e celular.** Cria o inventário e mostra o QR code para conectar o aplicativo.
+
+![Página do inventário com o QR code de pareamento e os celulares conectados](docs/capturas/site-04-inventario.png)
+
+**Unidades.** O andamento de cada unidade, com conferidos, pendentes e bens de outras unidades.
+
+![Lista de unidades com o progresso da vistoria](docs/capturas/site-05-unidades.png)
+
+**Lançamentos.** O roteiro para o sistema patrimonial, marcado item por item.
+
+![Roteiro de lançamentos com os itens já feitos marcados](docs/capturas/site-07-lancamentos.png)
+
+**Comparar inventários.** O que foi recuperado, o que sumiu e o que mudou de unidade de um ano para o outro.
+
+![Comparação entre o Inventário 2026 e o Inventário 2027](docs/capturas/site-08-comparar.png)
+
+**Relatório em PDF.**
+
+<p>
+  <img src="docs/capturas/site-09-relatorio-pdf-p1.png" width="49%" alt="Página 1 do relatório do inventário">
+  <img src="docs/capturas/site-09-relatorio-pdf-p2.png" width="49%" alt="Página 2 do relatório do inventário">
+</p>
+
+### No celular
+
+| Início | Câmera | Confere |
+|:-:|:-:|:-:|
+| <img src="docs/capturas/app-02-inicio.png" width="240" alt="Tela inicial do aplicativo"> | <img src="docs/capturas/app-04-camera.png" width="240" alt="Câmera com a plaqueta dentro da mira"> | <img src="docs/capturas/app-05-confere.png" width="240" alt="Card verde: a placa confere"> |
+
+| Outra unidade | Placa sem cadastro | Foto do estado |
+|:-:|:-:|:-:|
+| <img src="docs/capturas/app-06-outra-unidade.png" width="240" alt="Card amarelo: o bem é de outra unidade"> | <img src="docs/capturas/app-07-placa-nova.png" width="240" alt="Card azul: placa sem cadastro"> | <img src="docs/capturas/app-08-estado-foto.png" width="240" alt="Bem marcado como péssimo, com o botão Foto do estado"> |
+
+| Cadastrar item | Ler o número impresso | Resumo do dia |
+|:-:|:-:|:-:|
+| <img src="docs/capturas/app-11-cadastro.png" width="240" alt="Formulário de cadastro de item"> | <img src="docs/capturas/app-12-ler-numero.png" width="240" alt="Digitar placa com as sugestões da leitura do número"> | <img src="docs/capturas/app-13-resumo.png" width="240" alt="Resumo do dia da dupla"> |
+
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-05.svg" height="34" align="top" alt="05"> No servidor (produção)
 
 Em produção, o Argos roda no servidor da prefeitura com Docker, atrás do Caddy, que cuida do HTTPS com certificado automático, e com backup diário cifrado para fora do servidor. O passo a passo para a TI está em [deploy/IMPLANTACAO.md](deploy/IMPLANTACAO.md). Em resumo:
 
@@ -38,7 +119,9 @@ docker compose up -d --build
 docker compose exec argos npm run criar-admin -- <login> "<Nome>"
 ```
 
-## No computador (desenvolvimento)
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-06.svg" height="34" align="top" alt="06"> No computador (desenvolvimento)
 
 Para testar no próprio computador, no Windows, dê dois cliques em `iniciar-argos.bat`. Ele abre o terminal do Argos com a logo, liga o servidor e abre o site no navegador. Se o Argos já estiver aberto, só abre o site de novo. Pelo terminal, o equivalente é:
 
@@ -54,14 +137,23 @@ O envio pode ser mensal, só com as aquisições do mês, ou completo, com a bas
 
 Os dados ficam na pasta `dados/`, que não vai para o GitHub.
 
+Para ver o Argos com dados de exemplo, sem tocar nos dados reais:
+
+```
+node demo/gerar-demo.mjs
+ARGOS_DADOS=demo/dados npm start      (usuários de exemplo com a senha Demonstracao2027)
+```
+
 ### Usuários
 
 Não existe tela de primeiro acesso: o primeiro administrador é criado no servidor, com `npm run criar-admin`. Depois, cada pessoa entra com o próprio login, e o administrador cadastra as outras em Administração › Usuários. Há quatro perfis:
 
-- **Vistoriador** usa só o aplicativo: baixa a base e envia as leituras. Não entra no site.
-- **Consulta** vê o painel, as unidades, os relatórios e as comparações pelo site, mas não altera nada.
-- **Operador do patrimônio** envia a base, abre e encerra inventários, conclui unidades e também usa o aplicativo.
-- **Administrador** faz tudo isso e também cuida dos usuários e dos celulares conectados.
+| Perfil | O que faz |
+|---|---|
+| **Vistoriador** | Usa só o aplicativo: baixa a base e envia as leituras. Não entra no site. |
+| **Consulta** | Vê o painel, as unidades, os relatórios e as comparações pelo site, mas não altera nada. |
+| **Operador do patrimônio** | Envia a base, abre e encerra inventários, conclui unidades e também usa o aplicativo. |
+| **Administrador** | Faz tudo isso e também cuida dos usuários e dos celulares conectados. |
 
 Ao cadastrar alguém ou redefinir uma senha, o Argos mostra uma senha provisória uma única vez, e a pessoa cria a própria senha no primeiro login, no site ou no aplicativo. A senha precisa ter pelo menos 10 caracteres, com letras e números.
 
@@ -80,7 +172,9 @@ O comando mostra uma senha provisória, torna esse usuário administrador e zera
 
 Cada celular conectado aparece em Usuários › Celulares conectados. Se um aparelho for perdido, desconecte só ele ali. Desativar um usuário ou redefinir a senha dele também desconecta os celulares dessa pessoa.
 
-## No celular
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-07.svg" height="34" align="top" alt="07"> No celular
 
 Instale o `Argos.apk` (o Android pede para permitir apps de fontes desconhecidas).
 
@@ -105,24 +199,26 @@ npm run apk              (ARGOS_URL=https://seu-dominio npm run apk já deixa o 
 
 Sai em `entregas/Argos.apk`, com `entregas/versao.json`. A versão vem do `version` de `app/package.json`: suba o número a cada versão nova (1.0.0 → 1.0.1), senão os celulares não veem a atualização. Para os celulares receberem o aviso, copie os dois arquivos para `dados/app/` no servidor (veja deploy/IMPLANTACAO.md).
 
-O APK é assinado com a chave da prefeitura: `app/android/argos-release.jks` e a senha em `app/android/keystore.properties`. Esses dois arquivos não vão para o git. **Guarde uma cópia deles fora deste computador** (pendrive no cofre, gerenciador de senhas). Sem eles não dá para atualizar o aplicativo já instalado: seria preciso desinstalar em todos os celulares, e o que não foi enviado se perderia.
+> **Guarde a chave de assinatura fora deste computador.** O APK é assinado com a chave da prefeitura: `app/android/argos-release.jks` e a senha em `app/android/keystore.properties`. Esses dois arquivos não vão para o git. Guarde uma cópia deles em lugar seguro (pendrive no cofre, gerenciador de senhas). Sem eles não dá para atualizar o aplicativo já instalado: seria preciso desinstalar em todos os celulares, e o que não foi enviado se perderia.
 
 Precisa do Android Studio, e a variável `JAVA_HOME` deve apontar para a pasta `jbr` dele. Para testar no computador, `gradlew.bat assembleDebug` em `app/android` gera um APK de teste (assinatura diferente: não instala por cima do de produção).
 
-## Testes
+<img src="docs/readme/divisor.svg" alt="" width="100%">
+
+## <img src="docs/readme/secao-08.svg" height="34" align="top" alt="08"> Testes e limites
 
 ```
 npm test
 ```
 
-## Limites desta versão
-
 O aplicativo só fala com o Argos por HTTPS (a exceção é `localhost`, para testes). Só funciona em Android. A leitura do número impresso, o toque para focar e o zoom só existem no aplicativo, não na versão de navegador.
 
-## Marca e ícones
+<img src="docs/readme/divisor.svg" alt="" width="100%">
 
-A logo e suas variações ficam em `marca/`. Para gerar os SVG de novo, rode `node marca/gerar-marca.mjs`, e para os ícones e a tela de abertura do Android, `node marca/gerar-icones.mjs`.
+## <img src="docs/readme/secao-09.svg" height="34" align="top" alt="09"> Marca e créditos
 
-Os ícones da interface são do [Font Awesome Free](https://fontawesome.com/), com ícones sob CC BY 4.0, fontes sob SIL OFL 1.1 e código sob MIT.
+A logo e suas variações ficam em `marca/`. Para gerar os SVG de novo, rode `node marca/gerar-marca.mjs`, e para os ícones e a tela de abertura do Android, `node marca/gerar-icones.mjs`. As imagens deste README saem de `node docs/readme/gerar-readme.mjs`.
+
+- [Font Awesome Free](https://fontawesome.com/license/free): ícones sob CC BY 4.0, fontes sob SIL OFL 1.1 e código sob MIT.
 
 O desenho completo do sistema está em [docs/superpowers/specs/2026-12-08-vistoria-offline-design.md](docs/superpowers/specs/2026-12-08-vistoria-offline-design.md).

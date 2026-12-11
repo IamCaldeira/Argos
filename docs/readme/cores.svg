@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-labelledby="t">
+<title id="t">O que o celular responde: verde confere, azul placa nova, amarelo outra unidade, vermelho não lido.</title>
+<rect x="1" y="1" width="1198" height="278" rx="22" fill="#082045"/>
+<rect x="40" y="34" width="6" height="22" rx="3" fill="#FE7206"/>
+<text x="58" y="52" font-family="'Cascadia Mono', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="16" letter-spacing="4" fill="#c9d6f2">O QUE O CELULAR RESPONDE</text>
+<rect x="40" y="80" width="264" height="164" rx="20" fill="#15803d"/>
+<text x="172" y="114" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#fff">Confere</text>
+<text x="172" y="170" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="50" letter-spacing="2" fill="#fff">20409</text>
+<text x="172" y="210" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#fff" opacity=".92">Bebedouro industrial inox</text>
+<rect x="325.3333333333333" y="80" width="264" height="164" rx="20" fill="#2055E0"/>
+<text x="457.3333333333333" y="114" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#fff">Placa nova</text>
+<text x="457.3333333333333" y="170" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="50" letter-spacing="2" fill="#fff">90123</text>
+<text x="457.3333333333333" y="210" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#fff" opacity=".92">Sem cadastro: registre ali</text>
+<rect x="610.6666666666666" y="80" width="264" height="164" rx="20" fill="#f5b400"/>
+<text x="742.6666666666666" y="114" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#1c1f23">Outra unidade</text>
+<text x="742.6666666666666" y="170" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="50" letter-spacing="2" fill="#1c1f23">20088</text>
+<text x="742.6666666666666" y="210" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#1c1f23" opacity=".92">Pertence a 02.01.003</text>
+<rect x="896" y="80" width="264" height="164" rx="20" fill="#b91c1c"/>
+<text x="1028" y="114" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="19" fill="#fff">Não lido</text>
+<text x="1028" y="170" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="50" letter-spacing="2" fill="#fff">?</text>
+<text x="1028" y="210" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#fff" opacity=".92">Digite ou leia o número</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 36" width="92" height="36" role="img" aria-label="05">
+<defs>
+  <linearGradient id="a" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#b9bdc1"/><stop offset=".22" stop-color="#eef0f1"/><stop offset=".45" stop-color="#c3c7ca"/>
+    <stop offset=".62" stop-color="#a3a8ad"/><stop offset=".82" stop-color="#dfe2e4"/><stop offset="1" stop-color="#b0b5b9"/>
+  </linearGradient>
+  <pattern id="a-escovado" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect width="1" height="4" fill="#fff" opacity=".16"/><rect x="2" width="1" height="4" fill="#000" opacity=".05"/>
+  </pattern></defs>
+<rect x="1" y="1" width="90" height="34" rx="7" fill="url(#a)" stroke="#2c3035" stroke-width="1.4"/>
+<rect x="1" y="1" width="90" height="34" rx="7" fill="url(#a-escovado)"/>
+<svg x="9" y="8" width="40" height="20" viewBox="0 0 136 58" preserveAspectRatio="none">
+<path stroke="#16191d" stroke-width="4" d="M2 58L2 0M24 58L24 0M30 58L30 0M38 58L38 0M46 58L46 0M52 58L52 0M60 58L60 0M82 58L82 0M106 58L106 0M112 58L112 0M134 58L134 0" />
+<path stroke="#16191d" stroke-width="2" d="M7 58L7 0M67 58L67 0M75 58L75 0M89 58L89 0M129 58L129 0" />
+<path stroke="#16191d" stroke-width="6" d="M15 58L15 0M97 58L97 0M123 58L123 0" />
+</svg>
+<text x="71" y="25.5" text-anchor="middle" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="18" fill="#16191d">05</text>
+</svg>

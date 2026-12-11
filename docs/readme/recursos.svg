@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 836" width="1200" height="836" role="img" aria-labelledby="t">
+<title id="t">Recursos do Argos</title>
+<rect x="1" y="1" width="1198" height="834" rx="22" fill="#F4F7FC" stroke="#D5E0F7" stroke-width="2"/>
+<rect x="40" y="34" width="6" height="22" rx="3" fill="#FE7206"/>
+<text x="58" y="52" font-family="'Cascadia Mono', Consolas, 'SFMono-Regular', Menlo, monospace" font-size="16" letter-spacing="4" fill="#082045">O QUE O ARGOS FAZ</text>
+<rect x="40" y="86" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="48" y="104" width="6" height="68" rx="3" fill="#2055E0"/>
+<rect x="68" y="108" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="84" y="124" width="28" height="28" viewBox="0 0 576 512"><path fill="#fff" d="M520 200c30.9 0 56 25.1 56 56s-25.1 56-56 56l-127.3 0-159.2 173.6c-6.1 6.6-14.6 10.4-23.6 10.4l-43.7 0c-10.9 0-18.6-10.7-15.2-21.1l54.3-162.9-99.7 0-52.8 66c-3 3.8-7.6 6-12.5 6l-19.8 0c-10.4 0-18-9.8-15.5-19.9L32 256 5 147.9C2.4 137.8 10.1 128 20.5 128l19.8 0c4.9 0 9.5 2.2 12.5 6l52.8 66 99.7 0-54.3-162.9C147.6 26.7 155.3 16 166.2 16l43.7 0c9 0 17.5 3.8 23.6 10.4L392.7 200 520 200z"/></svg>
+<text x="148" y="133" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Sem internet</text>
+<text x="148" y="162" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">A base vai no celular e a vistoria segue sem sinal.</text>
+<rect x="610" y="86" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="618" y="104" width="6" height="68" rx="3" fill="#FE7206"/>
+<rect x="638" y="108" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="654" y="124" width="28" height="28" viewBox="0 0 448 512"><path fill="#fff" d="M32 32C14.3 32 0 46.3 0 64L0 448c0 17.7 14.3 32 32 32s32-14.3 32-32L64 64c0-17.7-14.3-32-32-32zm88 0c-13.3 0-24 10.7-24 24l0 400c0 13.3 10.7 24 24 24s24-10.7 24-24l0-400c0-13.3-10.7-24-24-24zm72 32l0 384c0 17.7 14.3 32 32 32s32-14.3 32-32l0-384c0-17.7-14.3-32-32-32s-32 14.3-32 32zm208-8l0 400c0 13.3 10.7 24 24 24s24-10.7 24-24l0-400c0-13.3-10.7-24-24-24s-24 10.7-24 24zm-96 0l0 400c0 13.3 10.7 24 24 24s24-10.7 24-24l0-400c0-13.3-10.7-24-24-24s-24 10.7-24 24z"/></svg>
+<text x="718" y="133" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Leitura pela câmera</text>
+<text x="718" y="162" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Toque para focar, pinça para zoom, uma placa por vez.</text>
+<rect x="40" y="206" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="48" y="224" width="6" height="68" rx="3" fill="#15803d"/>
+<rect x="68" y="228" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="84" y="244" width="28" height="28" viewBox="0 0 512 512"><path fill="#fff" d="M285.1 50.7C279.9 39.3 268.5 32 256 32s-23.9 7.3-29.1 18.7L59.5 416 48 416c-17.7 0-32 14.3-32 32s14.3 32 32 32l88 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-6.1 0 22-48 208.3 0 22 48-6.1 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l88 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-11.5 0-167.4-365.3zM330.8 304L181.2 304 256 140.8 330.8 304z"/></svg>
+<text x="148" y="253" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Número impresso</text>
+<text x="148" y="282" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Código riscado? O app lê o número e sugere placas.</text>
+<rect x="610" y="206" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="618" y="224" width="6" height="68" rx="3" fill="#2055E0"/>
+<rect x="638" y="228" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="654" y="244" width="28" height="28" viewBox="0 0 512 512"><path fill="#fff" d="M24 192l144 0c9.7 0 18.5-5.8 22.2-14.8s1.7-19.3-5.2-26.2l-46.7-46.7c75.3-58.6 184.3-53.3 253.5 15.9 75 75 75 196.5 0 271.5s-196.5 75-271.5 0c-10.2-10.2-19-21.3-26.4-33-9.5-14.9-29.3-19.3-44.2-9.8s-19.3 29.3-9.8 44.2C49.7 408.7 61.4 423.5 75 437 175 537 337 537 437 437S537 175 437 75C342.8-19.3 193.3-24.7 92.7 58.8L41 7C34.1 .2 23.8-1.9 14.8 1.8S0 14.3 0 24L0 168c0 13.3 10.7 24 24 24z"/></svg>
+<text x="718" y="253" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Desfazer e resumo</text>
+<text x="718" y="282" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Corrige uma leitura e mostra o dia da dupla.</text>
+<rect x="40" y="326" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="48" y="344" width="6" height="68" rx="3" fill="#f5b400"/>
+<rect x="68" y="348" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="84" y="364" width="28" height="28" viewBox="0 0 512 512"><path fill="#fff" d="M149.1 64.8L138.7 96 64 96C28.7 96 0 124.7 0 160L0 416c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-256c0-35.3-28.7-64-64-64l-74.7 0-10.4-31.2C356.4 45.2 338.1 32 317.4 32L194.6 32c-20.7 0-39 13.2-45.5 32.8zM256 192a96 96 0 1 1 0 192 96 96 0 1 1 0-192z"/></svg>
+<text x="148" y="373" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Foto do estado</text>
+<text x="148" y="402" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Bens regulares ou péssimos ganham foto no relatório.</text>
+<rect x="610" y="326" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="618" y="344" width="6" height="68" rx="3" fill="#2055E0"/>
+<rect x="638" y="348" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="654" y="364" width="28" height="28" viewBox="0 0 640 512"><path fill="#fff" d="M320 16a104 104 0 1 1 0 208 104 104 0 1 1 0-208zM96 88a72 72 0 1 1 0 144 72 72 0 1 1 0-144zM0 416c0-70.7 57.3-128 128-128 12.8 0 25.2 1.9 36.9 5.4-32.9 36.8-52.9 85.4-52.9 138.6l0 16c0 11.4 2.4 22.2 6.7 32L32 480c-17.7 0-32-14.3-32-32l0-32zm521.3 64c4.3-9.8 6.7-20.6 6.7-32l0-16c0-53.2-20-101.8-52.9-138.6 11.7-3.5 24.1-5.4 36.9-5.4 70.7 0 128 57.3 128 128l0 32c0 17.7-14.3 32-32 32l-86.7 0zM472 160a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zM160 432c0-88.4 71.6-160 160-160s160 71.6 160 160l0 16c0 17.7-14.3 32-32 32l-256 0c-17.7 0-32-14.3-32-32l0-16z"/></svg>
+<text x="718" y="373" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Várias duplas</text>
+<text x="718" y="402" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">As leituras se juntam, com quem leu e quando.</text>
+<rect x="40" y="446" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="48" y="464" width="6" height="68" rx="3" fill="#FE7206"/>
+<rect x="68" y="468" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="84" y="484" width="28" height="28" viewBox="0 0 576 512"><path fill="#fff" d="M536.4-26.3c9.8-3.5 20.6-1 28 6.3s9.8 18.2 6.3 28l-178 496.9c-5 13.9-18.1 23.1-32.8 23.1-14.2 0-27-8.6-32.3-21.7l-64.2-158c-4.5-11-2.5-23.6 5.2-32.6l94.5-112.4c5.1-6.1 4.7-15-.9-20.6s-14.6-6-20.6-.9L229.2 276.1c-9.1 7.6-21.6 9.6-32.6 5.2L38.1 216.8c-13.1-5.3-21.7-18.1-21.7-32.3 0-14.7 9.2-27.8 23.1-32.8l496.9-178z"/></svg>
+<text x="148" y="493" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Envio automático</text>
+<text x="148" y="522" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Com sinal, tudo vai ao Argos a cada minuto.</text>
+<rect x="610" y="446" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="618" y="464" width="6" height="68" rx="3" fill="#15803d"/>
+<rect x="638" y="468" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="654" y="484" width="28" height="28" viewBox="0 0 512 512"><path fill="#fff" d="M133.8 36.3c10.9 7.6 13.5 22.6 5.9 33.4l-56 80c-4.1 5.8-10.5 9.5-17.6 10.1S52 158 47 153L7 113C-2.3 103.6-2.3 88.4 7 79S31.6 69.7 41 79l19.8 19.8 39.6-56.6c7.6-10.9 22.6-13.5 33.4-5.9zm0 160c10.9 7.6 13.5 22.6 5.9 33.4l-56 80c-4.1 5.8-10.5 9.5-17.6 10.1S52 318 47 313L7 273c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l19.8 19.8 39.6-56.6c7.6-10.9 22.6-13.5 33.4-5.9zM224 96c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zm0 160c0-17.7 14.3-32 32-32l224 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-224 0c-17.7 0-32-14.3-32-32zM160 416c0-17.7 14.3-32 32-32l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32zM64 376a40 40 0 1 1 0 80 40 40 0 1 1 0-80z"/></svg>
+<text x="718" y="493" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Roteiro de lançamento</text>
+<text x="718" y="522" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Transferências, novos e substituições separados.</text>
+<rect x="40" y="566" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="48" y="584" width="6" height="68" rx="3" fill="#2055E0"/>
+<rect x="68" y="588" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="84" y="604" width="28" height="28" viewBox="0 0 576 512"><path fill="#fff" d="M96 0C60.7 0 32 28.7 32 64l0 384c0 35.3 28.7 64 64 64l80 0 0-112c0-35.3 28.7-64 64-64l176 0 0-165.5c0-17-6.7-33.3-18.7-45.3L290.7 18.7C278.7 6.7 262.5 0 245.5 0L96 0zM357.5 176L264 176c-13.3 0-24-10.7-24-24L240 58.5 357.5 176zM240 380c-11 0-20 9-20 20l0 128c0 11 9 20 20 20s20-9 20-20l0-28 12 0c33.1 0 60-26.9 60-60s-26.9-60-60-60l-32 0zm32 80l-12 0 0-40 12 0c11 0 20 9 20 20s-9 20-20 20zm96-80c-11 0-20 9-20 20l0 128c0 11 9 20 20 20l32 0c28.7 0 52-23.3 52-52l0-64c0-28.7-23.3-52-52-52l-32 0zm20 128l0-88 12 0c6.6 0 12 5.4 12 12l0 64c0 6.6-5.4 12-12 12l-12 0zm88-108l0 128c0 11 9 20 20 20s20-9 20-20l0-44 28 0c11 0 20-9 20-20s-9-20-20-20l-28 0 0-24 28 0c11 0 20-9 20-20s-9-20-20-20l-48 0c-11 0-20 9-20 20z"/></svg>
+<text x="148" y="613" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Relatórios</text>
+<text x="148" y="642" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">PDF e Excel por unidade e do inventário inteiro.</text>
+<rect x="610" y="566" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="618" y="584" width="6" height="68" rx="3" fill="#f5b400"/>
+<rect x="638" y="588" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="654" y="604" width="28" height="28" viewBox="0 0 512 512"><path fill="#fff" d="M198.8 1.8c9-3.7 19.3-1.7 26.2 5.2l56 56c9.4 9.4 9.4 24.6 0 33.9l-56 56c-6.9 6.9-17.2 8.9-26.2 5.2S184 145.7 184 136l0-24-24 0c-17.7 0-32 14.3-32 32l0 214.7c28.3 12.3 48 40.5 48 73.3 0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3L64 144c0-53 43-96 96-96l24 0 0-24c0-9.7 5.8-18.5 14.8-22.2zM392 80a24 24 0 1 0 48 0 24 24 0 1 0 -48 0zm-8 73.3c-28.3-12.3-48-40.5-48-73.3 0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3L448 368c0 53-43 96-96 96l-24 0 0 24c0 9.7-5.8 18.5-14.8 22.2s-19.3 1.7-26.2-5.2l-56-56c-9.4-9.4-9.4-24.6 0-33.9l56-56c6.9-6.9 17.2-8.9 26.2-5.2S328 366.3 328 376l0 24 24 0c17.7 0 32-14.3 32-32l0-214.7zM72 432a24 24 0 1 0 48 0 24 24 0 1 0 -48 0z"/></svg>
+<text x="718" y="613" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Comparar inventários</text>
+<text x="718" y="642" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">O que foi recuperado, sumiu ou mudou de unidade.</text>
+<rect x="40" y="686" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="48" y="704" width="6" height="68" rx="3" fill="#15803d"/>
+<rect x="68" y="708" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="84" y="724" width="28" height="28" viewBox="0 0 512 512"><path fill="#fff" d="M256 0c4.6 0 9.2 1 13.4 2.9L457.8 82.8c22 9.3 38.4 31 38.3 57.2-.5 99.2-41.3 280.7-213.6 363.2-16.7 8-36.1 8-52.8 0-172.4-82.5-213.1-264-213.6-363.2-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.9 1 251.4 0 256 0zm0 66.8l0 378.1c138-66.8 175.1-214.8 176-303.4l-176-74.6 0 0z"/></svg>
+<text x="148" y="733" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Acesso seguro</text>
+<text x="148" y="762" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Perfis, verificação em duas etapas e PIN no celular.</text>
+<rect x="610" y="686" width="550" height="104" rx="16" fill="#fff" stroke="#D5E0F7" stroke-width="1.5"/>
+<rect x="618" y="704" width="6" height="68" rx="3" fill="#FE7206"/>
+<rect x="638" y="708" width="60" height="60" rx="16" fill="#082045"/>
+<svg x="654" y="724" width="28" height="28" viewBox="0 0 448 512"><path fill="#fff" d="M64 32C28.7 32 0 60.7 0 96l0 64c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-64c0-35.3-28.7-64-64-64L64 32zm216 72a24 24 0 1 1 0 48 24 24 0 1 1 0-48zm56 24a24 24 0 1 1 48 0 24 24 0 1 1 -48 0zM64 288c-35.3 0-64 28.7-64 64l0 64c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-64c0-35.3-28.7-64-64-64L64 288zm216 72a24 24 0 1 1 0 48 24 24 0 1 1 0-48zm56 24a24 24 0 1 1 48 0 24 24 0 1 1 -48 0z"/></svg>
+<text x="718" y="733" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="23" fill="#082045">Servidor próprio</text>
+<text x="718" y="762" font-family="'Segoe UI', Inter, 'Helvetica Neue', Arial, sans-serif" font-size="17" fill="#55657e">Docker, HTTPS automático e backup cifrado.</text>
+</svg>
