@@ -70,6 +70,10 @@ Quando uma unidade é vistoriada por mais de uma dupla, os dados se juntam no se
 
 ### No site
 
+**Entrada.** Cada pessoa entra com o próprio usuário. O nome e o brasão são os da prefeitura que usa o Argos.
+
+![Tela de entrada do Argos com o brasão de Caldeira de Minas](docs/capturas/site-01-entrar.png)
+
 **Inventário e celular.** Cria o inventário e mostra o QR code para conectar o aplicativo.
 
 ![Página do inventário com o QR code de pareamento e os celulares conectados](docs/capturas/site-04-inventario.png)
@@ -95,17 +99,21 @@ Quando uma unidade é vistoriada por mais de uma dupla, os dados se juntam no se
 
 ### No celular
 
-| Início | Câmera | Confere |
+| Início | Menu | Câmera |
 |:-:|:-:|:-:|
-| <img src="docs/capturas/app-02-inicio.png" width="240" alt="Tela inicial do aplicativo"> | <img src="docs/capturas/app-04-camera.png" width="240" alt="Câmera com a plaqueta dentro da mira"> | <img src="docs/capturas/app-05-confere.png" width="240" alt="Card verde: a placa confere"> |
+| <img src="docs/capturas/app-02-inicio.png" width="240" alt="Tela inicial do aplicativo"> | <img src="docs/capturas/app-03-menu.png" width="240" alt="Menu do aplicativo, com o brasão de Caldeira de Minas no rodapé"> | <img src="docs/capturas/app-04-camera.png" width="240" alt="Câmera com a plaqueta de patrimônio de Caldeira de Minas dentro da mira"> |
 
-| Outra unidade | Placa sem cadastro | Foto do estado |
+| Confere | Outra unidade | Placa sem cadastro |
 |:-:|:-:|:-:|
-| <img src="docs/capturas/app-06-outra-unidade.png" width="240" alt="Card amarelo: o bem é de outra unidade"> | <img src="docs/capturas/app-07-placa-nova.png" width="240" alt="Card azul: placa sem cadastro"> | <img src="docs/capturas/app-08-estado-foto.png" width="240" alt="Bem marcado como péssimo, com o botão Foto do estado"> |
+| <img src="docs/capturas/app-05-confere.png" width="240" alt="Card verde: a placa confere"> | <img src="docs/capturas/app-06-outra-unidade.png" width="240" alt="Card amarelo: o bem é de outra unidade"> | <img src="docs/capturas/app-07-placa-nova.png" width="240" alt="Card azul: placa sem cadastro"> |
 
-| Cadastrar item | Ler o número impresso | Resumo do dia |
+| Foto do estado | Cadastrar item | Ler o número impresso |
 |:-:|:-:|:-:|
-| <img src="docs/capturas/app-11-cadastro.png" width="240" alt="Formulário de cadastro de item"> | <img src="docs/capturas/app-12-ler-numero.png" width="240" alt="Digitar placa com as sugestões da leitura do número"> | <img src="docs/capturas/app-13-resumo.png" width="240" alt="Resumo do dia da dupla"> |
+| <img src="docs/capturas/app-08-estado-foto.png" width="240" alt="Bem marcado como péssimo, com o botão Foto do estado"> | <img src="docs/capturas/app-11-cadastro.png" width="240" alt="Formulário de cadastro de item"> | <img src="docs/capturas/app-12-ler-numero.png" width="240" alt="Digitar placa com as sugestões da leitura do número"> |
+
+| Resumo do dia | Alto contraste | Bloqueio por PIN |
+|:-:|:-:|:-:|
+| <img src="docs/capturas/app-13-resumo.png" width="240" alt="Resumo do dia da dupla"> | <img src="docs/capturas/app-14-alto-contraste.png" width="240" alt="Leitura no modo de alto contraste"> | <img src="docs/capturas/app-15-pin.png" width="240" alt="Tela de bloqueio por PIN"> |
 
 <img src="docs/readme/divisor.svg" alt="" width="100%">
 
